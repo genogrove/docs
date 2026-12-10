@@ -255,7 +255,8 @@ pip install pygenogrove
 ```
 
 Wheels are published for Python 3.10–3.14 (3.9 is end-of-life and no longer built) on Linux x86_64
-(glibc, not musl) and Apple Silicon macOS 15+ (macOS 14 until pygenogrove 0.10.0). A wheel bundles the genogrove C++ library and
+(glibc, not musl) and Apple Silicon macOS 15+. pygenogrove 0.10.0 is the last release with a macOS 14 wheel; on
+macOS 14 run `pip install pygenogrove==0.10.0` or build from source. A wheel bundles the genogrove C++ library and
 htslib, so nothing else needs to be installed. On any other platform — Intel Mac, Windows, aarch64
 or musl Linux — `pip install pygenogrove` builds from the source distribution, which requires a
 C++20 compiler, CMake 3.15+ (the pygenogrove build; the C++ library alone needs 3.14), htslib, and
@@ -289,6 +290,9 @@ import pygenogrove as pg
 print(pg.__version__)             # the pygenogrove package version, e.g. "0.10.1"
 print(pg.__genogrove_version__)   # the genogrove C++ library it was built against, e.g. "0.27.1"
 ```
+
+The Python package can contain an older genogrove than the newest C++ release. That is normal: the
+Python tabs of this guide describe the pygenogrove version in their label.
 
 ::::
 

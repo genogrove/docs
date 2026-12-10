@@ -11,7 +11,7 @@ two tab-separated lines as `annotations.gtf` and use that name:
 
 ```text
 chr1	src	gene	101	200	.	+	.	gene_id "g1"; gene_name "geneA";
-chr1	src	exon	101	150	.	+	.	gene_id "g1"; transcript_id "t1";
+chr1	src	exon	101	150	.	+	.	gene_id "g1"; transcript_id "t1"; tag "basic"; tag "CCDS";
 ```
 
 Installation and how to
@@ -159,7 +159,7 @@ Methods:
 | `score` | `Optional[float]` | 6 |
 | `strand` | `Optional[str]`, one of `'+'`, `'-'`, `'.'`, `'?'` | 7 |
 | `phase` | `Optional[int]` (0, 1, 2; CDS only) | 8 |
-| `attributes` | `dict[str, list[str]]`: each name with the list of its values (returned and assigned by copy, so `entry.attributes["x"] = ["y"]` does not stick — assign a whole dict) | 9 |
+| `attributes` | `dict[str, list[str]]`, a dictionary: each attribute name gives a list of text values. You get a copy, so a change to the copy (`entry.attributes["x"] = ["y"]`) does not change the record — assign a whole dictionary, see [Attributes](#attributes) | 9 |
 | `format` | `GffFormat.GFF3` / `GTF` / `UNKNOWN` | — |
 
 `Optional[float]` means "a `float`, or `None` when the column is `.`" (the same for the other `Optional` types): test it with `is not None`.
@@ -267,29 +267,57 @@ Code written for genogrove 0.27.x changes like this: `attributes["x"] = {"a"}` b
 | `get_gene_biotype()` | `Optional[str]` | `gene_biotype`, `gene_type`, `biotype` |
 | `get_attributes(key)` | `list[str]` | every value of the name `key`, in file order; `[]` when the name is absent |
 
-**A name can have several values** (pygenogrove 0.10.1 and later). A GTF line can repeat a name
+**A name can have several values** (pygenogrove 0.10.1 and later; see
+[Checking your version](../installation.md#checking-your-version)). A GTF line can repeat a name
 (`tag "basic"; tag "CCDS";`), and every value is kept in file order. The helpers that return one
 value (`get_gene_id()`, `get_gene_name()`, ...) read the **first** value of a repeated name.
+`get_parent_ids()` collects every `Parent` entry and splits each value at commas. Other GFF3 values
+with commas stay one value.
 
-`entry.attributes` is a `dict[str, list[str]]`. With `entry` from the reading loop above:
+One exception: when a GFF3 line has no `transcript_id` (or `gene_id`) and more than one parent
+(`Parent=t1,t2` or `Parent=t1;Parent=t2`), `get_transcript_id()` (or `get_gene_id()`) returns
+`None`, not the first parent. Use `get_parent_ids()` for such a line.
+
+`entry.attributes` is a `dict[str, list[str]]`. This script runs on the sample file from the top of
+the page:
 
 ```python
-tags = entry.get_attributes("tag")    # ['basic', 'CCDS'], or [] when the line has no tag
+import pygenogrove as pg
 
-ids = entry.attributes.get("ID")      # entry.attributes is a copy of the dict
-if ids:                               # None when absent; else a list with one value or more
-    print(ids[0])
+for entry in pg.GffReader("annotations.gtf"):
+    tags = entry.get_attributes("tag")           # [] when the line has no tag
+    gene_ids = entry.attributes.get("gene_id")   # entry.attributes is a copy; None when absent
+    print(entry.type, tags, gene_ids)
 
-# To change an attribute, change the copy and assign the whole dict back. Each value is a list.
-attrs = entry.attributes
-attrs["note"] = ["checked"]
-entry.attributes = attrs
+    # To change an attribute, change the copy and assign the whole dictionary back.
+    # Each value is a list. This changes the record in memory, not the file.
+    attrs = entry.attributes
+    attrs["note"] = ["checked"]
+    entry.attributes = attrs
+    print(entry.get_attributes("note"))
 ```
 
-Code written for pygenogrove 0.10.0 changes like this: `entry.get_attribute(key)` becomes
-`entry.get_attributes(key)`, which returns a list and not `Optional[str]`. A value from
-`entry.attributes[key]` is a list and not a `str`. Assign lists: `{"gene_id": ["G1"]}`. The
-single-value helpers returned the last value of a repeated name before and return the first now.
+```text
+gene [] ['g1']
+['checked']
+exon ['basic', 'CCDS'] ['g1']
+['checked']
+```
+
+A record that a reader returns has one value or more for each name. Your own code can assign an
+empty list (`{"note": []}`); `serialize` does not store such a name, so it is absent after a load.
+
+Code written for pygenogrove 0.10.0 changes like this:
+
+- `entry.get_attribute(key)` was removed, so the old call raises `AttributeError`. Use
+  `entry.get_attributes(key)`, which returns a list and not `Optional[str]`.
+- A value from `entry.attributes[key]` is a list and not a `str`.
+- Assign lists: `entry.attributes = {"gene_id": ["G1"]}` (this replaces all attributes of the
+  record).
+- The single-value helpers returned the last value of a repeated name before and return the first
+  now. For a GFF3 line with a repeated `Parent` attribute (`Parent=t1;Parent=t2`) and no
+  `transcript_id`, `get_transcript_id()` returned the last parent before and returns `None` now
+  (the same for `get_gene_id()`).
 
 ::::
 

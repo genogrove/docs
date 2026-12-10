@@ -183,10 +183,20 @@ read, and the message tells the two cases apart:
 `RuntimeError`. From pygenogrove 0.10.1 the message says whether the file is not a grove stream at
 all, or a grove stream of another format version, with the two texts of the {{ cpp_tab }} tab.
 
-**`GffGrove` files and pygenogrove 0.10.1.** From 0.10.1 a `GffEntry` keeps every value of a
-repeated attribute (see {doc}`../io/gff`), and a `GffGrove` file stores them all. The format stays
-0.4, so pygenogrove 0.10.0 opens such a file with no error, but it reads only the first value of a
-repeated name. Read a file with the version that wrote it, or a later one.
+**`GffGrove` files and pygenogrove 0.10.1.** pygenogrove 0.10.1 contains genogrove 0.27.1, so the
+warning about genogrove 0.28.0 above does not apply to it. From 0.10.1 a `GffEntry` keeps every
+value of a repeated attribute (see {doc}`../io/gff`), and a file that `GffGrove.serialize(path)`
+wrote stores them all. The format stays 0.4, so the two versions open the files of each other with
+no error:
+
+- pygenogrove 0.10.0 reads a file from 0.10.1, but it gets only the first value of a repeated name.
+  The other values are lost with no warning.
+- pygenogrove 0.10.1 reads a file from 0.10.0. Each name has a list with one value: the last value
+  of a repeated name, because 0.10.0 kept only that one. To get every value, build the grove again
+  from the GFF/GTF file with 0.10.1.
+
+Read a file with the version that wrote it, or a later one
+(see [Checking your version](../installation.md#checking-your-version)).
 
 ::::
 

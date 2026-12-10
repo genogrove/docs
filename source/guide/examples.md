@@ -218,7 +218,8 @@ for hit in hits:
 
 `GffGrove.insert(index, entry)` does the 1-based to 0-based shift for you. The named attribute
 helpers (`get_gene_id()`, `get_gene_name()`, `get_transcript_id()`, …) return `None` when the
-attribute is absent; `get_attributes(key)` returns the list of values of any other one. See {doc}`io/gff`.
+attribute is absent; `get_attributes(key)` returns the list of values of any other attribute, for example
+`gene.get_attributes("tag")` (an attribute can occur more than once in a line). See {doc}`io/gff`.
 
 ::::
 
