@@ -35,7 +35,7 @@ pip install pygenogrove       # pip3 on systems where "pip" is Python 2 or missi
 ```
 
 Prebuilt packages are published for Python 3.10–3.14 on Linux x86_64 (glibc) and Apple Silicon
-macOS 14+; there, nothing else needs to be installed. On other platforms (Intel Mac, Windows,
+macOS 15+; there, nothing else needs to be installed. On other platforms (Intel Mac, Windows,
 aarch64 or musl Linux) `pip` builds from source and needs the C++ prerequisites of the C++ tab —
 see [the Python install section](installation.md#install).
 

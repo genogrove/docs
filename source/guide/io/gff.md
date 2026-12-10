@@ -159,7 +159,7 @@ Methods:
 | `score` | `Optional[float]` | 6 |
 | `strand` | `Optional[str]`, one of `'+'`, `'-'`, `'.'`, `'?'` | 7 |
 | `phase` | `Optional[int]` (0, 1, 2; CDS only) | 8 |
-| `attributes` | `dict[str, str]` (returned and assigned by copy, so `entry.attributes["x"] = "y"` does not stick — assign a whole dict) | 9 |
+| `attributes` | `dict[str, list[str]]`: each name with the list of its values (returned and assigned by copy, so `entry.attributes["x"] = ["y"]` does not stick — assign a whole dict) | 9 |
 | `format` | `GffFormat.GFF3` / `GTF` / `UNKNOWN` | — |
 
 `Optional[float]` means "a `float`, or `None` when the column is `.`" (the same for the other `Optional` types): test it with `is not None`.
@@ -169,7 +169,7 @@ Constructors: `GffEntry()` and `GffEntry(seqid, start, end, type)`. `repr(entry)
 Methods:
 
 - `is_gtf()`, `is_gff3()` — the detected format
-- `get_attribute(key)` and the named attribute helpers — see [Attributes](#attributes)
+- `get_attributes(key)` and the named attribute helpers — see [Attributes](#attributes)
 - `to_coordinate()` — the grove key as a `GenomicCoordinate` `[start - 1, end - 1]`, with the strand
   from column 7 (`?` and no strand both become `'.'`); raises `ValueError` if `start < 1` or
   `end < start` (pygenogrove 0.10.0 and later). `GffGrove.insert(index, entry)` calls it for you and
@@ -265,15 +265,31 @@ Code written for genogrove 0.27.x changes like this: `attributes["x"] = {"a"}` b
 | `get_exon_number()` | `Optional[int]` | `exon_number` |
 | `get_gene_name()` | `Optional[str]` | `gene_name`, then GFF3 `Name` |
 | `get_gene_biotype()` | `Optional[str]` | `gene_biotype`, `gene_type`, `biotype` |
-| `get_attribute(key)` | `Optional[str]` | any key |
+| `get_attributes(key)` | `list[str]` | every value of the name `key`, in file order; `[]` when the name is absent |
 
-Direct dict access, with `entry` from the reading loop above:
+**A name can have several values** (pygenogrove 0.10.1 and later). A GTF line can repeat a name
+(`tag "basic"; tag "CCDS";`), and every value is kept in file order. The helpers that return one
+value (`get_gene_id()`, `get_gene_name()`, ...) read the **first** value of a repeated name.
+
+`entry.attributes` is a `dict[str, list[str]]`. With `entry` from the reading loop above:
 
 ```python
-value = entry.attributes.get("ID")    # entry.attributes is a copy of the dict
-if value is not None:
-    print(value)
+tags = entry.get_attributes("tag")    # ['basic', 'CCDS'], or [] when the line has no tag
+
+ids = entry.attributes.get("ID")      # entry.attributes is a copy of the dict
+if ids:                               # None when absent; else a list with one value or more
+    print(ids[0])
+
+# To change an attribute, change the copy and assign the whole dict back. Each value is a list.
+attrs = entry.attributes
+attrs["note"] = ["checked"]
+entry.attributes = attrs
 ```
+
+Code written for pygenogrove 0.10.0 changes like this: `entry.get_attribute(key)` becomes
+`entry.get_attributes(key)`, which returns a list and not `Optional[str]`. A value from
+`entry.attributes[key]` is a list and not a `str`. Assign lists: `{"gene_id": ["G1"]}`. The
+single-value helpers returned the last value of a repeated name before and return the first now.
 
 ::::
 
