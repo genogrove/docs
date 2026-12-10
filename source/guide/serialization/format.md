@@ -105,9 +105,13 @@ valid file never meets these limits:
   parent, and the trees must be stored one after the other from the first block.
 - A block length and the counts in the header must fit in the file.
 
+A key with bad values is a different error: the key type rejects it while it is decoded, for
+example `std::invalid_argument` from an `interval` whose start is after its end. Catch
+`std::exception` to cover both.
+
 `grove::deserialize` checks the whole file while it loads. A view checks the header when it opens
-the file and each block when a query first reaches it; see
-{doc}`partial reading <partial_reading>`.
+the file and each block when a query first reaches it, so a query that succeeds shows only that
+the blocks it read are good, not the whole file; see {doc}`partial reading <partial_reading>`.
 
 ## Format versions and compatibility
 
@@ -123,7 +127,7 @@ The stream format is versioned as `format_major.format_minor` (the numbers appea
 
 :::{warning}
 **No serialization back-compat.** A build reads exactly one format: v0.27.0+ rejects 0.1, 0.2 and
-0.3 `.gg` files, which must be regenerated (re-run {doc}`genogrove idx </cli>` or save the grove again).
+0.3 `.gg` files, which must be regenerated (re-run {doc}`genogrove idx </cli>`, or build the grove again from the source data and save it).
 While `format_major == 0` the format is still evolving and may break again.
 :::
 
@@ -131,11 +135,15 @@ While `format_major == 0` the format is still evolving and may break again.
 **genogrove 0.28.0 changed two payloads without a new format number.** The format stays 0.4, but:
 
 - **CLI indexes.** A BED or GFF/GTF index that `genogrove idx` wrote with 0.27.x or earlier is
-  rejected (see the `payload_type` byte [below](#the-gg-file-header)). Run `genogrove idx` again.
+  rejected with a clear error: `this .gg file is an index of an older layout ... please re-create
+  the index` (see the `payload_type` byte [below](#the-gg-file-header)). Run `genogrove idx` again.
 - **A grove of `gff_entry` that your own code saved with `serialize`.** `gff_entry` stores its
-  attributes in a new form (see {doc}`../io/gff`). Such a file has no `payload_type` byte, so a
-  file from 0.27.x or earlier is **not rejected and is read wrongly**. Save the grove again with
-  0.28.0.
+  attributes in a new form (see {doc}`../io/gff`). Such a file has no `payload_type` byte, so
+  0.28.0 **does not reject** a file from 0.27.x and gives no such error: the load fails with a
+  general `std::runtime_error`, or it gives wrong records. A program built with 0.27.x still reads
+  the file. For 0.28.0, build the grove again from the GFF/GTF file. Do not load the old file with
+  0.28.0 and save it: that writes the wrong records. (A file from 0.26.x or earlier has an older
+  format number and is rejected, see above.)
 :::
 
 :::{warning}
@@ -295,8 +303,9 @@ g.serialize("features.gg")
 view = pg.BedGroveView.open("features.gg")
 ```
 
-The header back-compat warning on the C++ tab does not affect Python files: `serialize()` never
-wrote a header, so no pygenogrove file is invalidated by it.
+A change to the 12-byte file header (such as the payload types of genogrove 0.28.0, see
+[Format versions and compatibility](#format-versions-and-compatibility)) does not affect Python
+files: `serialize()` never wrote a header, so no pygenogrove file is invalidated by it.
 
 ::::
 

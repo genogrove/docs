@@ -242,7 +242,8 @@ groves.push_back(std::move(my_grove));
 
 A move hands over everything: after `std::move`, the source grove is empty (no indexes, a key count
 of zero) and can be destroyed or assigned again. A move assignment (`dest = std::move(src)`) first
-releases the trees that `dest` held. Key pointers that you got before the move stay valid; they now
+releases the trees and the keys that `dest` held, so key pointers that you got from `dest` before
+the assignment are no longer valid. Key pointers that you got from `src` stay valid; they now
 belong to the destination grove.
 
 The key pointers a grove hands out (from inserts and queries) point into storage the grove owns.

@@ -67,7 +67,16 @@ struct bed_reader_options {
 `reader.extra_fields()` (genogrove 0.28.0) returns the text of columns 4 and up of the record that
 the last read returned, as it is in the file (tab-separated). It is a `std::string_view`, empty for
 a BED3 line and valid until the next read. Use it when you want to keep the extra columns as one
-text and not as parsed fields.
+text and not as parsed fields. A `std::string_view` does not own its text, so copy it into a
+`std::string` when you keep it past the next read:
+
+```cpp
+gio::bed_entry entry;
+while (reader.read_next(entry)) {
+    std::string extra(reader.extra_fields());   // the copy stays valid after the next read
+    std::cout << entry.chrom << " -> " << extra << "\n";
+}
+```
 
 ::::
 

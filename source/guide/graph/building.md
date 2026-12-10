@@ -38,7 +38,9 @@ Both handles must belong to this grove. A {term}`null pointer <pointer>` throws
 
 `add_edge` checks only for null. A key of another grove, or a key that `remove_key()` removed, is
 stored as it is and read later, when its storage can be gone. When your code cannot be sure of a
-handle, test it first with `g.owns(key)` — see {doc}`/guide/grove/removing`.
+handle, test it first with `g.owns(key)` — see {doc}`/guide/grove/removing`. `owns()` compares
+addresses, so it cannot detect a handle from before a `compact()`: discard those handles and find
+the keys again.
 
 ::::
 

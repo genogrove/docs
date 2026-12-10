@@ -136,9 +136,12 @@ Methods:
   and no strand both become `.`; `?` means an unknown strand)
 - `serialize(os)`, `static deserialize(is)` — binary {term}`serialization`, so a
   `grove<gdt::interval, gio::gff_entry>` (a grove whose {term}`payload` is the whole record) can be
-  saved to disk directly; a GFF/GTF index of the {term}`CLI`'s `idx` command is such a grove (see
-  {doc}`/cli`). genogrove 0.28.0 stores the attributes in a new form, so save a grove of
-  `gff_entry` from 0.27.x or earlier again (see {doc}`/guide/serialization/format`)
+  saved to disk directly. A GFF/GTF index of the {term}`CLI`'s `idx` command is a
+  `grove<gdt::interval, gio::gff_entry, std::string>` (the third type is the label of a graph edge)
+  behind a 12-byte file header (see {doc}`/cli`). genogrove 0.28.0 stores the attributes in a new
+  form. A grove of `gff_entry` that 0.27.x saved is still readable by 0.27.x, but 0.28.0 cannot
+  read it: the load fails or gives wrong records. For 0.28.0, build the grove again from the
+  GFF/GTF file (see {doc}`/guide/serialization/format`)
 
 ::::
 
@@ -178,7 +181,7 @@ Methods:
 
 ## Attributes
 
-Column 9 is parsed into a key → value map. Helpers look up the common keys and paper over the
+Column 9 is parsed into a list of names, each with one or more values. Helpers look up the common names and paper over the
 GFF3/GTF naming differences. Semicolons inside quoted GTF values (`gene_name "a;b"`) are kept as
 part of the value; GFF3 writes a literal semicolon inside a value as `%3B` (a percent-encoded character), as the spec requires.
 
@@ -199,18 +202,19 @@ parent, and a transcript line has the gene. A line can list several parents, sep
 | `get_exon_number()` | `std::optional<int>` | `exon_number` |
 | `get_gene_name()` | `std::optional<std::string>` | `gene_name`, then GFF3 `Name` |
 | `get_gene_biotype()` | `std::optional<std::string>` | `gene_biotype`, `gene_type`, `biotype` |
-| `get_attributes(key)` | `std::vector<std::string>` | every value of any key, in file order; empty when the key is absent (`key` may be any string type) |
+| `get_attributes(key)` | `std::vector<std::string>` | every value of the name `key`, in file order; empty when the name is absent (`key` may be any string type) |
 
-**A name can have several values.** A GTF line can repeat a key (`tag "basic"; tag "CCDS";`), and
+**A name can have several values.** A GTF line can repeat a name (`tag "basic"; tag "CCDS";`), and
 every value is kept in file order. The helpers that return one value (`get_gene_id()`,
-`get_gene_name()`, ...) read the **first** value of a repeated key. `get_parent_ids()` collects
-every `Parent` key and splits each value at commas. Other GFF3 values with commas stay one value.
+`get_gene_name()`, ...) read the **first** value of a repeated name. `get_parent_ids()` collects
+every `Parent` entry and splits each value at commas. Other GFF3 values with commas stay one value.
 
 `entry.attributes` is a `gio::gff_attributes` (genogrove 0.28.0; before, a `std::map`). With `entry`
 from the reading loop above:
 
 ```cpp
 // first() returns an optional view of the first value: empty when the name is absent.
+// A std::string_view is a read-only look at text that the attributes own; it does not copy.
 // `if (init; cond)` runs the lookup and the test in one statement.
 if (auto id = entry.attributes.first("ID"); id) {
     std::cout << *id << "\n";

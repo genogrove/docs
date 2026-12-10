@@ -197,9 +197,9 @@ example a language binding that must raise an error and not crash:
 #include <stdexcept>
 
 using grove_t = gst::grove<gdt::interval, std::string>;
-using key_t   = gdt::key<gdt::interval, std::string>;
+using gkey_t  = gdt::key<gdt::interval, std::string>;   // not `key_t`: the system headers use that name
 
-void checked_add_edge(grove_t& g, key_t* source, key_t* target) {
+void checked_add_edge(grove_t& g, gkey_t* source, gkey_t* target) {
     if (!g.owns(source) || !g.owns(target)) {
         throw std::invalid_argument("key does not belong to this grove, or was removed");
     }
@@ -207,7 +207,7 @@ void checked_add_edge(grove_t& g, key_t* source, key_t* target) {
 }
 ```
 
-`bool owns(const key* k) const noexcept` returns:
+`bool owns(const key* k) const noexcept` (`noexcept`: the call never throws) returns:
 
 - `true` for a live key of this grove: an indexed key that is linked in a tree, or an
   {term}`external key`;
@@ -218,12 +218,12 @@ It does not tell which index a key is in.
 
 **Cost** (genogrove 0.27.3 and later). The first call scans all live keys into a set of addresses,
 which is O(N). Each later call is one lookup in that set. The grove keeps a built set current: an
-insert, `remove_key()` and `add_external_key()` each change one entry. Only `compact()` empties it,
+insert, `remove_key()` and `add_external_key()` each change one entry. `compact()` empties it,
 so the first call after `compact()` scans again. A check for each of E edges on N keys therefore
 costs O(N + E), and the check is cheap enough to run for every edge.
 
 **Memory.** A grove on which `owns()` was never called holds an empty set. After the first call
-the set holds one entry for each live key (some tens of bytes) until the grove is destroyed. Keep
+the set holds one entry for each live key until the grove is destroyed. Keep
 this in mind for a very large grove.
 
 **Rules:**

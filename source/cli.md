@@ -3,8 +3,20 @@
 The genogrove command-line interface provides tools for indexing and querying genomic interval files.
 
 It has three commands: [`idx`](#idx-index) builds an index, [`isec`](#isec-intersect) finds
-overlaps, and [`match`](#match-compare-chains) compares chains of intervals (for example the exons
-of a read) with the chains in an index.
+overlaps, and [`match`](#match-compare-chains) compares chains of intervals with the chains in an
+index. A {term}`chain` is an ordered list of intervals that belong together, for example the exons
+of a transcript or the aligned blocks of a read.
+
+The CLI is not built by default. Build it from a checkout of genogrove (see
+{doc}`/guide/installation` for the prerequisites):
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_CLI=ON
+cmake --build build
+./build/bin/genogrove --version
+```
+
+The examples on this page write `genogrove` for `./build/bin/genogrove`.
 
 ## Global options
 
@@ -118,9 +130,12 @@ destination only after the write succeeded. So:
 - A parse error, a malformed links file or a failed write leaves an existing `.gg` at the output
   path as it was. A killed process can leave the temporary file behind.
 - The directory of the output must be writable.
-- A replaced file keeps its permission bits. It is a new file, so its owner, ACLs and other hard
-  links are not carried over. If the output is a symlink, the file it points to is replaced and the
-  link stays.
+- A replaced file keeps its permission bits when the system allows the copy (a failed copy is not
+  an error). It is a new file, so its owner, ACLs and other hard links are not carried over. If
+  the output is a symlink to a file that exists, the file it points to is replaced and the link
+  stays. A symlink whose target does not exist is replaced by the new file.
+- An output that exists and is not a regular file, for example `/dev/null` or a named pipe, is
+  written directly: there is no temporary file and no rename.
 - **The output must not be an input.** If the output (also the default `<inputfile>.gg`) is the
   same file as the input or the links file — the same path, a symlink or a hard link — `idx` stops
   with `Error: output file <path> is the same file as the <input file|links file> (<path>); choose
@@ -175,6 +190,35 @@ G1 ──transcript──▶ T2 ──first:T2──▶ E1
 The index has six keys (`G1`, `T1`, `T2`, `E1`, `E2`, `E3`), although the file has eight gene,
 transcript and exon lines: `E1` and `E2` are each stored one time.
 
+This is `genes.gtf`, the file of the example. The GFF/GTF examples on this page use it. The columns
+are separated by TAB characters; if you copy the text, replace the spaces between the columns with
+tabs (the attributes in column 9 keep their spaces):
+
+```text
+chr1  x  gene        101  900  .  +  .  gene_id "G1"; gene_name "ABC";
+chr1  x  transcript  101  900  .  +  .  gene_id "G1"; transcript_id "T1";
+chr1  x  exon        101  200  .  +  .  gene_id "G1"; transcript_id "T1"; exon_id "E1";
+chr1  x  exon        301  400  .  +  .  gene_id "G1"; transcript_id "T1"; exon_id "E2";
+chr1  x  exon        801  900  .  +  .  gene_id "G1"; transcript_id "T1"; exon_id "E3";
+chr1  x  transcript  101  400  .  +  .  gene_id "G1"; transcript_id "T2";
+chr1  x  exon        101  200  .  +  .  gene_id "G1"; transcript_id "T2"; exon_id "E1";
+chr1  x  exon        301  400  .  +  .  gene_id "G1"; transcript_id "T2"; exon_id "E2";
+```
+
+The query file `regions.bed` has three regions (BED, 0-based, half-open): one in exon `E1`, one in
+the intron between `E2` and `E3`, and one on a chromosome that the index does not have:
+
+```text
+chr1  149  160  q1
+chr1  500  600  q2
+chr2  5    9    q3
+```
+
+```bash
+genogrove idx genes.gtf -o genes.gg
+# Index written to genes.gg
+```
+
 **Supported input.** The file must have the layout of a GENCODE GTF or GFF3:
 
 - a `gene` line for every gene and a `transcript` line for every transcript (the type must be
@@ -227,7 +271,8 @@ overlap. After writing the index, `idx` reports how many edges it attached
 tagA:tagB<TAB>nameA<TAB>nameB[<TAB>text]
 ```
 
-`tagA` is the attribute that holds `nameA`, and `tagB` the attribute that holds `nameB`:
+`tagA` is the attribute that holds `nameA`, and `tagB` the attribute that holds `nameB`. The
+columns below are shown with spaces; in the file each gap is one TAB character:
 
 ```text
 gene_id:gene_id          ENSG00000290825.2   ENSG00000279214.1   regulates
@@ -265,7 +310,8 @@ A name must be on **exactly one** record. Things you will meet:
 
 On any error no index is written.
 
-**Example** — a BED6 with named features:
+**Example** — a BED6 with named features, `features.bed` (in this file and in the links files
+below, each gap between two columns is one TAB character):
 
 ```text
 chr1    100    200    geneA    0    +
@@ -365,8 +411,9 @@ The `id` of a GFF/GTF row is:
 uses it, in 5′ → 3′ order. A shared exon can thus appear more than once for one query. An exon
 whose transcript does not overlap the query comes at the end of the rows of that query.
 
-With the [example index](#gff-gtf-index-the-linked-gene-model) and a query at `chr1:150-160`, which
-lies in exon `E1`:
+With `genes.gg` and `regions.bed` from the
+[example](#gff-gtf-index-the-linked-gene-model): the first five rows are for `q1`, which lies in
+exon `E1`. The last two rows are for `q2`, which lies in an intron of `T1`. `q3` has no row.
 
 ```bash
 genogrove isec -q regions.bed -i genes.gg
@@ -375,6 +422,8 @@ genogrove isec -q regions.bed -i genes.gg
 # chr1	101	900	gene	G1	+
 # chr1	101	900	transcript	T1	+
 # chr1	101	200	exon	E1	+
+# chr1	101	900	gene	G1	+
+# chr1	101	900	transcript	T1	+
 ```
 
 #### Cross-type queries
@@ -567,7 +616,9 @@ that list the id:
   id is the transcript id.
 - **BED index** — you define chains in the [links file](#links-attaching-graph-edges).
 
-With the [example index](#gff-gtf-index-the-linked-gene-model) and a query at `chr1:150-160`:
+With `genes.gg` and `regions.bed` from the [example](#gff-gtf-index-the-linked-gene-model): the
+first eight rows are for `q1` (in exon `E1`, under `T1` and `T2`), the last five for `q2` (in an
+intron of `T1`, not under `T2`):
 
 ```bash
 genogrove isec -q regions.bed -i genes.gg --chain
@@ -579,10 +630,17 @@ genogrove isec -q regions.bed -i genes.gg --chain
 # chr1	101	200	exon	E1	+	T1	1
 # chr1	301	400	exon	E2	+	T1	2
 # chr1	801	900	exon	E3	+	T1	3
+# chr1	101	900	gene	G1	+
+# chr1	101	900	transcript	T1	+
+# chr1	101	200	exon	E1	+	T1	1
+# chr1	301	400	exon	E2	+	T1	2
+# chr1	801	900	exon	E3	+	T1	3
 ```
 
-- The full chain is printed, also the members that the query does not touch. So a query in an exon
-  and a query in the intron next to it give the same rows; the default output shows the difference.
+- A chain is printed when the query overlaps the record that starts it (here the transcript). The
+  full chain is printed, also the members that the query does not touch: `q2` touches no exon and
+  still gets the three exons of `T1`. It does not get the chain of `T2`, because it does not
+  overlap `T2`.
 - A hit that is a member of a printed chain has no row of its own. A hit that starts no chain (the
   gene above) is a plain row. An index with no chain gives plain rows and no message.
 - Works with `-t`, `-i` and `--in-place`. `--direction` has no effect on `--chain`.
@@ -656,8 +714,18 @@ member of the chain, and the two have the same start and end. By default the sta
 block and the end of the last block are free: an overlap is enough there, because a read can start
 and end inside an exon. A block that runs over an intron (it overlaps two exons) matches nothing.
 
-**Example.** Transcript `T1` has the exons 101-200, 301-400 and 801-900; `T2` has the first two.
-The query `r` has two blocks, on exon 2 and exon 3, and starts 20 bases after the start of exon 2:
+**Coordinates.** `match` converts both files to one coordinate system before it compares them, so
+a BED block `300-400` (0-based, half-open) and a GTF exon `301-400` (1-based, inclusive) have the
+same start and end.
+
+**Example.** In `genes.gg` from the [example](#gff-gtf-index-the-linked-gene-model), transcript
+`T1` has the exons 101-200, 301-400 and 801-900; `T2` has the first two. The query file `reads.bed`
+has one BED12 line (TAB-separated). Its chain `r` has two blocks, on exon 2 and exon 3, and starts
+20 bases after the start of exon 2:
+
+```text
+chr1  320  900  r  0  +  320  900  0  2  80,100  0,480
+```
 
 ```bash
 genogrove match -q reads.bed -i genes.gg
@@ -698,12 +766,12 @@ Build an index once, then reuse it across many queries:
 
 ```bash
 # 1. Build the index from a target BED file
-#    Writes genes.gg and prints "Index written to genes.gg" on success.
-genogrove idx genes.bed -o genes.gg
+#    Writes targets.gg and prints "Index written to targets.gg" on success.
+genogrove idx targets.bed -o targets.gg
 
-# 2. Search the prebuilt index — no need to re-parse genes.bed
+# 2. Search the prebuilt index — no need to re-parse targets.bed
 #    Writes overlapping BED records to stdout (use -o to redirect to a file).
-genogrove isec -q regions.bed -i genes.gg
+genogrove isec -q regions.bed -i targets.gg
 ```
 
 ## Supported Formats

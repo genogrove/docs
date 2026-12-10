@@ -46,7 +46,7 @@ Before building genogrove, ensure you have:
 3. (Optional) Run tests:
 
    ```bash
-   # Tests are built when -DBUILD_TESTING=ON
+   # BUILD_TESTING is ON by default; the option is written here to make that visible
    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
    cmake --build build
    cd build
@@ -161,8 +161,8 @@ int main() {
 ```
 
 Compile and run, using the same include path and libraries as in
-[Manual Integration](#manual-integration) (or a two-line CMake project linking
-`genogrove::genogrove`):
+[Manual Integration](#manual-integration) (or a small CMake project, see
+[CMake Integration](#cmake-integration) for the target name of each method):
 
 ```bash
 g++ -std=c++20 -I/path/to/genogrove/include test.cpp \
@@ -189,15 +189,15 @@ cmake --build build-debug
 
 See `SANITIZERS.md` in the repository for more information on using AddressSanitizer and UndefinedBehaviorSanitizer.
 
-The CMake options of the project (all `OFF` by default):
+The CMake options of the project:
 
-| Option | Effect |
-|---|---|
-| `BUILD_TESTING` | build the tests |
-| `BUILD_CLI` | build the `genogrove` command-line program (see {doc}`/cli`) |
-| `BUILD_BENCHMARKS` | build the benchmarks |
-| `ENABLE_SANITIZER` | build with AddressSanitizer and UndefinedBehaviorSanitizer |
-| `GENOGROVE_STRICT_WARNINGS` | build the library, the CLI and the tests with `-Wall -Wextra -Werror` (GCC and Clang; with another compiler CMake prints a warning and the option has no effect) |
+| Option | Default | Effect |
+|---|---|---|
+| `BUILD_TESTING` | `ON` | build the tests (pass `-DBUILD_TESTING=OFF` to skip them) |
+| `BUILD_CLI` | `OFF` | build the `genogrove` command-line program (see {doc}`/cli`) |
+| `BUILD_BENCHMARKS` | `OFF` | build the benchmarks |
+| `ENABLE_SANITIZER` | `OFF` | build with AddressSanitizer and UndefinedBehaviorSanitizer |
+| `GENOGROVE_STRICT_WARNINGS` | `OFF` | build the library, the CLI and the tests with `-Wall -Wextra -Werror` (GCC and Clang; with another compiler CMake prints a warning and the option has no effect) |
 
 `GENOGROVE_STRICT_WARNINGS` is for contributors: the project's CI turns it on, so a new compiler
 warning in the headers, the sources or the tests fails CI. Configure with

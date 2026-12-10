@@ -40,16 +40,26 @@ auto view = gst::grove_view<gdt::interval, std::string>::open("grove.gg");
 The second argument, `data_offset`, is the byte offset at which the grove stream starts. It defaults
 to `0`, which is right for a file written by `grove::serialize`. A `.gg` written by the
 {doc}`CLI </cli>` starts with a 12-byte {doc}`file header <format>`, so pass `gio::gg_header::SIZE`
-to skip it:
+to skip it. Check the header first: `open` does not read the bytes it skips, so only
+`gg_header::read` rejects an index from an older genogrove.
 
 ```cpp
 #include <genogrove/io/gg_format.hpp>
 #include <genogrove/io/gff_reader.hpp>
+#include <fstream>
+#include <stdexcept>
 
 namespace gio = genogrove::io;
 
 // A GFF/GTF index written by `genogrove idx genes.gtf -o index.gg` (see the CLI page):
-// interval keys, gff_entry payloads, string edge labels
+// interval keys, gff_entry payloads, string edge labels.
+// read() throws std::runtime_error for a file that is not a .gg file of this version.
+{
+    std::ifstream in("index.gg", std::ios::binary);
+    if (gio::gg_header::read(in).payload_type != gio::gg_payload_type::GFF) {
+        throw std::runtime_error("index.gg is not a GFF/GTF index");
+    }
+}
 auto cli_view = gst::grove_view<gdt::interval, gio::gff_entry, std::string>::open(
     "index.gg", gio::gg_header::SIZE);
 ```
@@ -187,7 +197,8 @@ out. Queries hold the GIL,
 because a query pages blocks into the view's cache. See {doc}`/guide/grove/querying` for the
 semantics.
 
-A yes-or-no test is already covered by `intersect`: `len(view.intersect(query, "chr1")) > 0`.
+A yes-or-no test is already covered by `intersect`. With a query key such as
+`query = pg.GenomicCoordinate("*", 100, 200)`: `len(view.intersect(query, "chr1")) > 0`.
 
 ::::
 

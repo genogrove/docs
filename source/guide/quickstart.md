@@ -12,7 +12,7 @@ When it runs, continue with {doc}`grove/index` for what each call does.
 :sync: cpp
 
 You need `git`, CMake 3.14+, `pkg-config`, a C++20 compiler (GCC 13+, Clang 16+, Apple Clang
-15+), and the htslib and zlib libraries (`sudo apt-get install libhts-dev` on Ubuntu/Debian,
+17+), and the htslib and zlib libraries (`sudo apt-get install libhts-dev` on Ubuntu/Debian,
 `brew install htslib` on macOS — see the [prerequisites](installation.md#prerequisites)). Then
 build the library once from the source code:
 

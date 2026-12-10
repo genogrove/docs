@@ -36,8 +36,9 @@ two threads target different chromosomes: they still touch the shared root-node 
   `intersect` happens to lack a `const` qualifier but performs no mutation.)
 - **One exception: `owns()`.** It is `const`, but its first call, and its first call after
   `compact()`, build a set of key addresses inside the grove. Two threads that call `owns()` on one
-  grove at the same time race. Call it once from one thread before the threads start, or guard it
-  with the same lock as a writer (see {doc}`grove/removing`).
+  grove at the same time race. Guard each `owns()` call with the same lock as a writer (see
+  {doc}`grove/removing`). One call before the threads start is not a guarantee: a call with a null
+  pointer does not build the set.
 - **Independent groves in different threads.** Separate grove instances share nothing except the
   process-wide `registry` (below), so operating on them in parallel is safe.
 

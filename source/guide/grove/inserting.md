@@ -165,9 +165,14 @@ auto keys = my_grove.insert_data("chr1", std::move(data), gst::sorted, gst::bulk
 // do not read `data` after this call: its records are moved-from, also when the insert throws
 ```
 
-A view or a `std::span` over a container is always copied, because the container behind it is
-still yours. The overload without `gst::sorted`, `insert_data(index, data, gst::bulk)`, sorts the
-container for you; pass `std::move(data)` to it too to avoid each copy.
+`std::move(data)` tells the compiler that you do not need `data` any more, so the grove can take
+its contents. With `gst::sorted`, the records behind a view or a `std::span` are always copied,
+because the container behind it is still yours.
+
+The overload without `gst::sorted`, `insert_data(index, data, gst::bulk)`, sorts the container for
+you; pass `std::move(data)` to it too to avoid each copy. This overload sorts what you pass. A
+`std::vector` that you pass by name is copied first and stays unchanged. A `std::span` is only a
+window on your container, so the sort **changes the order of the records in your container**.
 
 For loading 1M intervals into an empty index, expect roughly: plain inserts 10–20 s, sorted
 inserts 2–5 s, bulk 0.5–1 s.
