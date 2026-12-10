@@ -71,6 +71,10 @@ int main() {
 to compile at your `grove<my_type>` line: the compiler reports that the constraints of `grove` are not
 satisfied and names `key_type_base` and the missing requirement (e.g. `T::aggregate(a, b)`).
 
+Write `aggregate`, the comparison operators and the assignment of your key type so that they do
+**not throw**. The grove calls them in the middle of an insert, and an insert that throws leaves
+the grove in a state that no call repairs (see {doc}`inserting`).
+
 ::::
 
 ::::{tab-item} {{ py_tab }}

@@ -64,6 +64,20 @@ struct bed_reader_options {
 
 `region` restricts reading to one locus of an indexed `.gz` file — see {doc}`region_access`.
 
+`reader.extra_fields()` (genogrove 0.28.0) returns the text of columns 4 and up of the record that
+the last read returned, as it is in the file (tab-separated). It is a `std::string_view`, empty for
+a BED3 line and valid until the next read. Use it when you want to keep the extra columns as one
+text and not as parsed fields. A `std::string_view` does not own its text, so copy it into a
+`std::string` when you keep it past the next read:
+
+```cpp
+gio::bed_entry entry;
+while (reader.read_next(entry)) {
+    std::string extra(reader.extra_fields());   // the copy stays valid after the next read
+    std::cout << entry.chrom << " -> " << extra << "\n";
+}
+```
+
 ::::
 
 ::::{tab-item} {{ py_tab }}
@@ -101,6 +115,11 @@ one locus of an indexed `.gz` file — see {doc}`region_access`.
 Required fields are always present; the rest are optional and absent (`None` in Python, an empty
 optional in C++) when the line did not have them.
 
+The blocks of a BED12 line (columns 10–12) are for example the exons of a transcript. Each block has
+a size and a start, and the **start is an offset from the `start` of the record**, not a genome
+position. A block must lie inside the record; a block that ends exactly at the end of the record is
+valid.
+
 :::::{tab-set}
 
 ::::{tab-item} {{ cpp_tab }}
@@ -133,9 +152,22 @@ Methods:
   (`.` when the strand is absent); throws like `to_interval()`
 - `serialize(os)`, `static deserialize(is)` — binary {term}`serialization`, so a
   `grove<gdt::interval, gio::bed_entry>` (a grove whose {term}`payload` is the whole record) can be
-  saved to disk directly; this is what the {term}`CLI`'s `idx` command writes (see {doc}`/cli`)
+  saved to disk directly. The {term}`CLI`'s `idx` command stores a smaller payload of its own for
+  BED input, so a CLI BED index is not a grove of `bed_entry` (see {doc}`/cli`)
 
 Otherwise the fields are the record.
+
+**Block limit.** One record can hold at most `gio::block_info::max_blocks` (4096) blocks
+(genogrove 0.27.1 and later). The reader, `block_info::serialize()` and `block_info::deserialize()`
+use the same limit, so every record that the reader accepts can be saved and loaded again:
+
+- The reader rejects a line with more blocks (`Block count exceeds the supported maximum of 4096`),
+  a block that starts outside the record (`Block start position outside interval bounds`) and a
+  block that ends outside it (`Block end position outside interval bounds`). With
+  `skip_invalid_lines` such a line is skipped like any other invalid line.
+- `block_info::serialize()` throws `std::runtime_error` and writes nothing when `count` is
+  negative, is above the limit, or is not the length of `sizes` and of `starts`. Keep the three in
+  step when you build a `block_info` by hand. `deserialize()` throws for the same conditions.
 
 ::::
 

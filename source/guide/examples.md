@@ -183,8 +183,8 @@ int main() {
 ```
 
 `get_gene_id()`, `get_gene_name()` and the other named attribute helpers return a
-`std::optional`, empty when the attribute is absent, hence `value_or`. `get_attribute(key)` reads
-any other attribute. See {doc}`io/gff`.
+`std::optional`, empty when the attribute is absent, hence `value_or`. `get_attributes(key)` reads
+every value of any other attribute. See {doc}`io/gff`.
 
 ::::
 

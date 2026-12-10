@@ -92,6 +92,27 @@ kind and the same payload and edge presence have the same tag, so the reader can
 All key types you write yourself use the kind `custom`, so two of them also look the same. Match
 the types to the grove that wrote the file, as before.
 
+## Checks on a damaged file
+
+Both C++ readers check the structure of a file and throw `std::runtime_error` when it is damaged or
+was forged (genogrove 0.27.1 and later; in Python a `RuntimeError`, from pygenogrove 0.10.1). A
+valid file never meets these limits:
+
+- A tree may be at most **128 levels** deep (`tree is too deep`). A real tree is about log2(keys)
+  levels deep.
+- An internal node block must hold at least one key (`internal node has no keys`).
+- The `next` link of a leaf must point to the leaf to its right, each block must have exactly one
+  parent, and the trees must be stored one after the other from the first block.
+- A block length and the counts in the header must fit in the file.
+
+A key with bad values is a different error: the key type rejects it while it is decoded, for
+example `std::invalid_argument` from an `interval` whose start is after its end. Catch
+`std::exception` to cover both.
+
+`grove::deserialize` checks the whole file while it loads. A view checks the header when it opens
+the file and each block when a query first reaches it, so a query that succeeds shows only that
+the blocks it read are good, not the whole file; see {doc}`partial reading <partial_reading>`.
+
 ## Format versions and compatibility
 
 The stream format is versioned as `format_major.format_minor` (the numbers appear in the
@@ -106,8 +127,23 @@ The stream format is versioned as `format_major.format_minor` (the numbers appea
 
 :::{warning}
 **No serialization back-compat.** A build reads exactly one format: v0.27.0+ rejects 0.1, 0.2 and
-0.3 `.gg` files, which must be regenerated (re-run {doc}`genogrove idx </cli>` or save the grove again).
+0.3 `.gg` files, which must be regenerated (re-run {doc}`genogrove idx </cli>`, or build the grove again from the source data and save it).
 While `format_major == 0` the format is still evolving and may break again.
+:::
+
+:::{warning}
+**genogrove 0.28.0 changed two payloads without a new format number.** The format stays 0.4, but:
+
+- **CLI indexes.** A BED or GFF/GTF index that `genogrove idx` wrote with 0.27.x or earlier is
+  rejected with a clear error: `this .gg file is an index of an older layout ... please re-create
+  the index` (see the `payload_type` byte [below](#the-gg-file-header)). Run `genogrove idx` again.
+- **A grove of `gff_entry` that your own code saved with `serialize`.** `gff_entry` stores its
+  attributes in a new form (see {doc}`../io/gff`). Such a file has no `payload_type` byte, so
+  0.28.0 **does not reject** a file from 0.27.x and gives no such error: the load fails with a
+  general `std::runtime_error`, or it gives wrong records. A program built with 0.27.x still reads
+  the file. For 0.28.0, build the grove again from the GFF/GTF file. Do not load the old file with
+  0.28.0 and save it: that writes the wrong records. (A file from 0.26.x or earlier has an older
+  format number and is rejected, see above.)
 :::
 
 :::{warning}
@@ -126,9 +162,16 @@ for the genogrove version inside pygenogrove.
 :sync: cpp
 
 The public signatures — `serialize(std::ostream&)` / `deserialize(std::istream&)` — have not
-changed across these versions. A stream of the wrong format fails in `deserialize` with
-`std::runtime_error` (`"Failed to deserialize grove: bad magic (not a format 0.4 grove stream)"`
-on the current build).
+changed across these versions. `deserialize` throws `std::runtime_error` for a stream it cannot
+read, and the message tells the two cases apart:
+
+- **Not a grove stream** (a wrong id, or a stream shorter than four bytes):
+  `Failed to deserialize grove: not a grove stream (magic mismatch)`
+- **A grove stream of another format version**: `Failed to deserialize grove: unsupported grove
+  stream format version 0.3 (this build supports 0.4); please re-create the index`. The message
+  names the version of the stream and the version that the build reads.
+
+`grove_view` gives the same two messages with the prefix `grove_view`.
 
 ::::
 
@@ -137,7 +180,8 @@ on the current build).
 
 `serialize(path)` / `Grove.deserialize(path)` have not changed across these versions. pygenogrove
 0.10.0 and later write and read format 0.4; a file of an older format fails in `deserialize` with
-`RuntimeError`.
+`RuntimeError`. From pygenogrove 0.10.1 the message says whether the file is not a grove stream at
+all, or a grove stream of another format version, with the two texts of the {{ cpp_tab }} tab.
 
 ::::
 
@@ -148,7 +192,7 @@ on the current build).
 Every `.gg` file produced by the {doc}`CLI </cli>`'s `idx` subcommand begins with a **12-byte plain
 (uncompressed) header** written before the grove stream. Because it is uncompressed, a `.gg` file
 can be identified and validated without decompressing first. In a terminal, `xxd -l 12 index.gg`
-prints the twelve header bytes with the letters `GROV` visible on the right. The `isec -i` subcommand validates this header before
+prints the twelve header bytes with the letters `GROV` visible on the right. The `isec -i` and `match -i` subcommands validate this header before
 reading the grove. A file written by `serialize` directly has **no** such header.
 
 | Offset | Size | Field | Notes |
@@ -159,8 +203,20 @@ reading the grove. A file written by `serialize` directly has **no** such header
 | 6 | 1 | `lib_major` | informational |
 | 7 | 1 | `lib_minor` | informational |
 | 8 | 1 | `lib_patch` | informational |
-| 9 | 1 | `payload_type` | `0x01` = BED, `0x02` = GFF |
+| 9 | 1 | `payload_type` | `0x04` = GFF, `0x05` = BED; `0x01` to `0x03` are retired (see below) |
 | 10 | 2 | `reserved` | zero |
+
+What follows the header depends on the payload type:
+
+- **GFF/GTF index (`0x04`)** — the grove stream, a `grove<interval, gff_entry, std::string>` that
+  holds the {ref}`linked gene model <gff-gtf-index-the-linked-gene-model>`.
+- **BED index (`0x05`)** — first the chromosome names (a serialized `registry<std::string>`), then
+  the grove stream. Each record stores the number of its chromosome name and columns 4 and up of the
+  BED line as one text. This payload is a type of the CLI, not `gio::bed_entry`.
+
+The values `0x01` (BED index, genogrove 0.27.x and earlier), `0x02` and `0x03` (older GFF/GTF
+indexes) are retired. A file with one of them is rejected with `this .gg file is an index of an
+older layout (payload type N), which is no longer supported; please re-create the index`.
 
 :::::{tab-set}
 
@@ -170,7 +226,7 @@ reading the grove. A file written by `serialize` directly has **no** such header
 The header API lives in `genogrove::io` and is declared in `genogrove/io/gg_format.hpp` as:
 
 ```cpp
-enum class gg_payload_type : uint8_t { BED = 0x01, GFF = 0x02 };
+enum class gg_payload_type : uint8_t { GFF = 0x04, BED = 0x05 };
 
 struct gg_header {
     static constexpr std::size_t SIZE = 12;
@@ -186,17 +242,18 @@ Methods:
   library version and the given payload type; use it on the writer side
 - `void write(std::ostream& os) const` — write the 12 bytes
 - `static gg_header read(std::istream& is)` — read and validate; throws `std::runtime_error` on a
-  bad magic value, an unsupported `(format_major, format_minor)` pair, or an unknown `payload_type`.
+  bad magic value, an unsupported `(format_major, format_minor)` pair, a retired `payload_type`
+  (an index of an older layout), or an unknown `payload_type`.
   Library-version differences (`lib_*`) are **informational only** and never cause rejection
 
-The example below needs an `index.gg` from the CLI. Build it in a terminal with
-`genogrove idx features.bed -o index.gg` (see the {doc}`CLI page </cli>`). To read a CLI-built
-index from your own code, read the header first and then the grove from the same stream, or open a
-`grove_view` with `data_offset = gio::gg_header::SIZE`:
+The example below needs a GFF/GTF `index.gg` from the CLI. Build it in a terminal with
+`genogrove idx genes.gtf -o index.gg` (see the {doc}`CLI page </cli>`). To read a CLI-built
+GFF/GTF index from your own code, read the header first and then the grove from the same stream, or
+open a `grove_view` with `data_offset = gio::gg_header::SIZE`:
 
 ```cpp
 #include <genogrove/io/gg_format.hpp>
-#include <genogrove/io/bed_reader.hpp>
+#include <genogrove/io/gff_reader.hpp>
 #include <genogrove/structure/grove/grove.hpp>
 #include <fstream>
 
@@ -206,16 +263,18 @@ namespace gst = genogrove::structure;
 
 std::ifstream in("index.gg", std::ios::binary);
 const auto header = gio::gg_header::read(in);          // validates, leaves `in` at the grove
-if (header.payload_type == gio::gg_payload_type::BED) {
-    auto g = gst::grove<gdt::interval, gio::bed_entry, std::string>::deserialize(in);
+if (header.payload_type == gio::gg_payload_type::GFF) {
+    auto g = gst::grove<gdt::interval, gio::gff_entry, std::string>::deserialize(in);
 }
 ```
 
-The CLI's indexes use `grove<interval, bed_entry, std::string>` (or `gff_entry` for GFF input) —
-a `std::string` edge type — so that `idx --links` can attach
-[per-edge metadata](../../cli.md#links-attaching-graph-edges). CLI-built indexes from before v0.25.0
-used a `void` edge type, and files written before this header existed have no header. Both kinds
-no longer load; build them again, as the warning above says.
+A GFF/GTF index is a `grove<interval, gff_entry, std::string>`. The `std::string` edge type holds
+the edge texts of the gene model (`transcript`, `first:<id>`, `next:<ids>`) and the texts of
+[`idx --links`](../../cli.md#links-attaching-graph-edges).
+
+A **BED index cannot be read this way**: its payload is a type of the CLI, and the chromosome names
+stand between the header and the grove. Query a BED index with `genogrove isec` or `genogrove
+match`, or build your own grove from the BED file (see {doc}`../grove/loading_data`).
 
 ::::
 
@@ -244,8 +303,9 @@ g.serialize("features.gg")
 view = pg.BedGroveView.open("features.gg")
 ```
 
-The header back-compat warning on the C++ tab does not affect Python files: `serialize()` never
-wrote a header, so no pygenogrove file is invalidated by it.
+A change to the 12-byte file header (such as the payload types of genogrove 0.28.0, see
+[Format versions and compatibility](#format-versions-and-compatibility)) does not affect Python
+files: `serialize()` never wrote a header, so no pygenogrove file is invalidated by it.
 
 ::::
 

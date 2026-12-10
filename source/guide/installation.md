@@ -16,12 +16,16 @@ Before building genogrove, ensure you have:
 - **C++20 compatible compiler**
   \- GCC 13 or newer
   \- Clang 16 or newer
-  \- Apple Clang 15 or newer
+  \- Apple Clang 17 or newer (the project tests Apple Clang 17 and 21; older versions are no
+  longer tested)
 - **CMake 3.14 or higher**
 - **htslib** (for compressed file support)
   \- On Ubuntu/Debian: `sudo apt-get install libhts-dev`
   \- On macOS with Homebrew: `brew install htslib`
   \- On other systems: Build from source at <https://github.com/samtools/htslib>
+- **zlib** and **pkg-config** (CMake finds htslib through `pkg-config`)
+  \- On Ubuntu/Debian: `sudo apt-get install zlib1g-dev pkg-config`
+  \- On macOS with Homebrew: `brew install pkg-config` (zlib comes with the system)
 
 ### Building from Source
 
@@ -42,7 +46,7 @@ Before building genogrove, ensure you have:
 3. (Optional) Run tests:
 
    ```bash
-   # Tests are built when -DBUILD_TESTING=ON
+   # BUILD_TESTING is ON by default; the option is written here to make that visible
    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
    cmake --build build
    cd build
@@ -55,21 +59,37 @@ Before building genogrove, ensure you have:
 
 If you're using CMake, add genogrove to your project:
 
-**Option 1: Install system-wide**
+**Option 1: Install, then `find_package`**
 
 ```bash
-# From the build directory
+# From the build directory. Add --prefix <dir> to install somewhere else than /usr/local.
 sudo cmake --install .
 ```
 
-Then in your `CMakeLists.txt`:
+This installs the library to `<prefix>/lib`, the headers to `<prefix>/include/genogrove/...` and the
+CMake package files to `<prefix>/lib/cmake/genogrove`. Then in your `CMakeLists.txt`:
 
 ```cmake
-find_package(genogrove REQUIRED)
+find_package(genogrove 0.28 CONFIG REQUIRED)
 
 add_executable(my_program main.cpp)
-target_link_libraries(my_program genogrove::genogrove)
+target_link_libraries(my_program PRIVATE genogrove::genogrove)
 ```
+
+- **No other settings are necessary.** The target brings the include path, the library, htslib and
+  zlib, and it requires C++20, so you set no include directory, no library and no C++ standard.
+- **Dependencies.** The package finds zlib and htslib itself (htslib through `pkg-config`). They
+  must be installed on the computer that builds your project.
+- **Version.** A request with a version accepts **only the same minor version**:
+  `find_package(genogrove 0.28 ...)` accepts 0.28.x. A request for an older minor version (`0.27`),
+  for the major version only (`0`), or for a range over two minor versions does not accept 0.28.0,
+  because a 0.(x+1).0 release can break the API. A request without a version accepts any installed
+  version. After a successful call, `genogrove_VERSION` holds the installed version.
+- If you installed to your own prefix, tell CMake where it is:
+  `cmake -S . -B build -DCMAKE_PREFIX_PATH=<prefix>`.
+
+(`find_package(genogrove)` works with genogrove 0.27.1 and later. Earlier releases installed the
+package files under names that CMake does not search for.)
 
 **Option 2: Add as subdirectory**
 
@@ -77,7 +97,7 @@ target_link_libraries(my_program genogrove::genogrove)
 add_subdirectory(external/genogrove)
 
 add_executable(my_program main.cpp)
-target_link_libraries(my_program genogrove::genogrove)
+target_link_libraries(my_program PRIVATE genogrove)
 ```
 
 **Option 3: Use FetchContent**
@@ -88,18 +108,20 @@ include(FetchContent)
 FetchContent_Declare(
     genogrove
     GIT_REPOSITORY https://github.com/genogrove/genogrove.git
-    GIT_TAG main  # or specific version tag
+    GIT_TAG v0.28.0  # a release tag; `main` follows the newest changes
 )
 FetchContent_MakeAvailable(genogrove)
 
 add_executable(my_program main.cpp)
-target_link_libraries(my_program genogrove::genogrove)
+target_link_libraries(my_program PRIVATE genogrove)
 ```
 
+With options 2 and 3 genogrove is built as a part of your project, and the target is named
+`genogrove`. The name `genogrove::genogrove` exists only in the installed package of option 1.
+
 genogrove is a **compiled library**, not header-only: the headers under `include/` are backed by
-`libgenogrove` (built from `src/`), which itself links htslib and zlib. The `genogrove::genogrove`
-CMake target carries all of that, so with any of the three options above you only link that one
-target.
+`libgenogrove` (built from `src/`), which itself links htslib and zlib. The CMake target carries
+all of that, so with any of the three options above you only link that one target.
 
 #### Manual Integration
 
@@ -139,8 +161,8 @@ int main() {
 ```
 
 Compile and run, using the same include path and libraries as in
-[Manual Integration](#manual-integration) (or a two-line CMake project linking
-`genogrove::genogrove`):
+[Manual Integration](#manual-integration) (or a small CMake project, see
+[CMake Integration](#cmake-integration) for the target name of each method):
 
 ```bash
 g++ -std=c++20 -I/path/to/genogrove/include test.cpp \
@@ -166,6 +188,21 @@ cmake --build build-debug
 ```
 
 See `SANITIZERS.md` in the repository for more information on using AddressSanitizer and UndefinedBehaviorSanitizer.
+
+The CMake options of the project:
+
+| Option | Default | Effect |
+|---|---|---|
+| `BUILD_TESTING` | `ON` | build the tests (pass `-DBUILD_TESTING=OFF` to skip them) |
+| `BUILD_CLI` | `OFF` | build the `genogrove` command-line program (see {doc}`/cli`) |
+| `BUILD_BENCHMARKS` | `OFF` | build the benchmarks |
+| `ENABLE_SANITIZER` | `OFF` | build with AddressSanitizer and UndefinedBehaviorSanitizer |
+| `GENOGROVE_STRICT_WARNINGS` | `OFF` | build the library, the CLI and the tests with `-Wall -Wextra -Werror` (GCC and Clang; with another compiler CMake prints a warning and the option has no effect) |
+
+`GENOGROVE_STRICT_WARNINGS` is for contributors: the project's CI turns it on, so a new compiler
+warning in the headers, the sources or the tests fails CI. Configure with
+`-DGENOGROVE_STRICT_WARNINGS=ON` to get the same result on your computer before you open a pull
+request. You do not need it to use the library, and a default build gets no extra warning flag.
 
 ### Troubleshooting
 

@@ -15,9 +15,10 @@ pygenogrove
   tab shows the version it documents. See {doc}`installation`.
 
 CLI
-  The `genogrove` command-line program that ships with the C++ library. Its two commands are
-  `idx` (build a `.gg` {term}`index file <index>` from a BED or GFF file) and `isec` (intersect a
-  query file with a BED file or a prebuilt index). See {doc}`/cli`.
+  The `genogrove` command-line program that ships with the C++ library. Its three commands are
+  `idx` (build a `.gg` {term}`index file <index>` from a BED or GFF file), `isec` (intersect a
+  query file with a BED or GFF file or a prebuilt index) and `match` (compare chains of intervals
+  with the chains in an index). See {doc}`/cli`.
 
 grove
   The central data structure: one {term}`B+ tree` per {term}`index` (chromosome), holding
@@ -118,6 +119,12 @@ edge
   One directed link from a *source* key to a *target* key in the graph overlay. Following edges
   forwards gives a key's *neighbours*, backwards its *in-neighbours*. See {doc}`graph/navigating`.
 
+chain
+  An ordered list of intervals that belong together, for example the exons of a transcript. In a
+  {term}`CLI` index a chain is a row of {term}`edges <edge>`: one `first:<id>` edge from the record
+  that starts the chain to its first member, then `next:<id>` edges from each member to the next.
+  `isec --chain` prints chains and `match` compares them. See {doc}`/cli`.
+
 parallel edge
   A second edge with the same source and target, in the same direction. `add_edge` never merges
   duplicates, so adding the same pair twice stores two edges, each with its own
@@ -164,8 +171,9 @@ deserialize
   A serialized grove. A file written by `serialize` is the bare grove bytes; one written by the
   {term}`CLI`'s `idx` has a 12-byte header in front of the same bytes. `deserialize` cannot read
   an `idx` file directly (the header is in the way), and `isec -i` cannot read a `serialize` file
-  (it expects the header); a {term}`view` can read either when told where the grove bytes start.
-  See {doc}`serialization/format`.
+  (it expects the header). A {term}`view` can read a `serialize` file, and a GFF/GTF index of
+  `idx` when told where the grove bytes start. A BED index of `idx` is for `isec -i` only: it has
+  the chromosome names between the header and the grove. See {doc}`serialization/format`.
 
 block
   One independently compressed unit of a `.gg` file: one B+ tree {term}`node`, or one chunk of
@@ -297,7 +305,9 @@ zlib
 
 magic
   The first few bytes of a file that identify its type (`"GROV"` for a CLI `.gg`). A "bad magic"
-  error means the file is not what the reader expected.
+  or "magic mismatch" error means the file is not what the reader expected. From genogrove 0.27.1
+  and pygenogrove 0.10.1, a grove stream of another {term}`format version` gets its own error,
+  which names the version of the file and the version that the build reads.
 
 singleton
   A class with exactly one instance per process, reached through `instance()` rather than created

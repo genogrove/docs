@@ -116,7 +116,7 @@ one locus of an indexed `.gz` file — see {doc}`region_access`.
 | `score` | `std::optional<double>` (`nullopt` for `.`) | 6 |
 | `strand` | `std::optional<char>` (`'+'`, `'-'`, `'.'`, `'?'`) | 7 |
 | `phase` | `std::optional<int>` (0, 1 or 2: how many bases to skip to reach the next codon; CDS only) | 8 |
-| `attributes` | `std::map<std::string, std::string, std::less<>>` — a sorted key → value map; the `std::less<>` part only lets `find` accept any string type | 9 |
+| `attributes` | `gio::gff_attributes` — the names of column 9, each with one or more values; see [Attributes](#attributes) | 9 |
 | `format` | `gff_format::GFF3` / `GTF` / `UNKNOWN` (named constants) | — |
 
 `std::optional<T>` is "a `T` that may be absent": test it like a bool, then read it with `*`.
@@ -127,7 +127,7 @@ all fields are plain members you can read and assign.
 Methods:
 
 - `is_gtf()`, `is_gff3()` — the detected format
-- `get_attribute(key)` and the named attribute helpers — see [Attributes](#attributes)
+- `get_attributes(key)` and the named attribute helpers — see [Attributes](#attributes)
 - `gdt::interval to_interval() const` — the grove key `[start - 1, end - 1]`. It does not check the
   record. Parsed records always have `start >= 1`. A record that your own code creates, not a reader,
   can break this rule: with `start == 0` and `end > 0` the key constructor throws
@@ -136,8 +136,12 @@ Methods:
   and no strand both become `.`; `?` means an unknown strand)
 - `serialize(os)`, `static deserialize(is)` — binary {term}`serialization`, so a
   `grove<gdt::interval, gio::gff_entry>` (a grove whose {term}`payload` is the whole record) can be
-  saved to disk directly; this is what the {term}`CLI`'s `idx` command writes for GFF input (see
-  {doc}`/cli`)
+  saved to disk directly. A GFF/GTF index of the {term}`CLI`'s `idx` command is a
+  `grove<gdt::interval, gio::gff_entry, std::string>` (the third type is the label of a graph edge)
+  behind a 12-byte file header (see {doc}`/cli`). genogrove 0.28.0 stores the attributes in a new
+  form. A grove of `gff_entry` that 0.27.x saved is still readable by 0.27.x, but 0.28.0 cannot
+  read it: the load fails or gives wrong records. For 0.28.0, build the grove again from the
+  GFF/GTF file (see {doc}`/guide/serialization/format`)
 
 ::::
 
@@ -177,7 +181,7 @@ Methods:
 
 ## Attributes
 
-Column 9 is parsed into a key → value map. Helpers look up the common keys and paper over the
+Column 9 is parsed into a list of names, each with one or more values. Helpers look up the common names and paper over the
 GFF3/GTF naming differences. Semicolons inside quoted GTF values (`gene_name "a;b"`) are kept as
 part of the value; GFF3 writes a literal semicolon inside a value as `%3B` (a percent-encoded character), as the spec requires.
 
@@ -198,17 +202,55 @@ parent, and a transcript line has the gene. A line can list several parents, sep
 | `get_exon_number()` | `std::optional<int>` | `exon_number` |
 | `get_gene_name()` | `std::optional<std::string>` | `gene_name`, then GFF3 `Name` |
 | `get_gene_biotype()` | `std::optional<std::string>` | `gene_biotype`, `gene_type`, `biotype` |
-| `get_attribute(key)` | `std::optional<std::string>` | any key (`key` may be any string type) |
+| `get_attributes(key)` | `std::vector<std::string>` | every value of the name `key`, in file order; empty when the name is absent (`key` may be any string type) |
 
-Direct map access, with `entry` from the reading loop above:
+**A name can have several values.** A GTF line can repeat a name (`tag "basic"; tag "CCDS";`), and
+every value is kept in file order. The helpers that return one value (`get_gene_id()`,
+`get_gene_name()`, ...) read the **first** value of a repeated name. `get_parent_ids()` collects
+every `Parent` entry and splits each value at commas. Other GFF3 values with commas stay one value.
+
+`entry.attributes` is a `gio::gff_attributes` (genogrove 0.28.0; before, a `std::map`). With `entry`
+from the reading loop above:
 
 ```cpp
-// find() returns an iterator: a position in the map, or end() when the key is absent.
+// first() returns an optional view of the first value: empty when the name is absent.
+// A std::string_view is a read-only look at text that the attributes own; it does not copy.
 // `if (init; cond)` runs the lookup and the test in one statement.
-if (auto it = entry.attributes.find("ID"); it != entry.attributes.end()) {
-    std::cout << it->second << "\n";          // ->first is the key, ->second the value
+if (auto id = entry.attributes.first("ID"); id) {
+    std::cout << *id << "\n";
 }
+
+// every value of every name, sorted by name
+entry.attributes.for_each([](std::string_view name, std::string_view value) {
+    std::cout << name << " = " << value << "\n";
+});
 ```
+
+Methods of `gff_attributes`:
+
+- `first(name)` → `std::optional<std::string_view>` — the first value of the name
+- `values(name)` → `std::vector<std::string>` — every value in the order added; empty when the name
+  is absent
+- `at(name)` → `std::vector<std::string>` — like `values`, but throws `std::out_of_range` when the
+  name is absent
+- `contains(name)`, `empty()`, `size()` (the number of names; a name with several values counts
+  once)
+- `add(name, value)` — add one value after the values that the name already has
+- `set(name, values)` — replace the values of the name; an empty list removes the name
+- `erase(name)`, `clear()`
+- `for_each(fn)` — call `fn(name, value)` for each value, sorted by name;
+  `for_each(name, fn)` — call `fn(value)` for each value of one name
+- `==` — two sets are equal when they have the same names with the same values in the same order;
+  the order of the names in the file does not matter
+
+The views from `first` and `for_each` are valid until the attributes change. A name or a value
+must not contain a `\0` character: `add` and `set` throw `std::runtime_error`, and the reader
+treats a line with a `\0` in column 9 as an invalid line.
+
+Code written for genogrove 0.27.x changes like this: `attributes["x"] = {"a"}` becomes
+`attributes.set("x", {"a"})`, `attributes.find(name)` becomes `attributes.first(name)` or
+`attributes.values(name)`, and a range-`for` loop over the map becomes `for_each`.
+`get_attribute(key)` was removed in 0.27.1; use `get_attributes(key)`.
 
 ::::
 

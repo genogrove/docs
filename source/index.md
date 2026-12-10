@@ -82,7 +82,7 @@ int main() {
 
 ## Requirements
 
-- **Compiler**: C++20 compatible (GCC 13+, Clang 16+, Apple Clang 15+)
+- **Compiler**: C++20 compatible (GCC 13+, Clang 16+, Apple Clang 17+)
 - **Build System**: CMake 3.14 or higher
 - **Dependencies**: htslib (for compressed file support)
 

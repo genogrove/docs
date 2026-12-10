@@ -150,8 +150,9 @@ the common data types are serialized automatically:
   [Portability](#portability-across-platforms))
 - **`gio::bed_entry`** (with its nested `gio::block_info`) and **`gio::gff_entry`** — member
   `serialize` / `deserialize` provided, so a `grove<gdt::interval, gio::bed_entry>` can be persisted
-  directly (the {doc}`CLI </cli>`'s `idx` indexes are groves of this kind with a `std::string` edge
-  type — see {doc}`format`). The BED helper types follow the same rule: `gio::thick_info` (the
+  directly (a GFF/GTF index of the {doc}`CLI </cli>`'s `idx` is a `grove<gdt::interval,
+  gio::gff_entry, std::string>`; its BED index uses a payload of the CLI — see {doc}`format`). The
+  BED helper types follow the same rule: `gio::thick_info` (the
   thick start and end of a BED record) has its own `serialize` / `deserialize`, and `gio::rgb_color`
   (the item colour) holds three single bytes, which need no byte order, so it is saved as they are.
 
@@ -371,9 +372,16 @@ These cases are **not** portable. Check your own key, payload and edge-metadata 
 - **A custom key type** follows the same rule as a payload: write each field with a fixed-width
   type, and write a position with `write_size`, as the `CustomInterval` example above does.
 
-Indexes written by genogrove 0.26.x or earlier use the older layout and do not load in 0.27.0.
-Create them again: run `genogrove idx` on the source file again (see the {doc}`CLI page </cli>`), or
-save the grove again from your program. See {doc}`format` for the format versions.
+Indexes written by genogrove 0.26.x or earlier use the older layout and do not load in 0.27.0 or
+later. Create them again: run `genogrove idx` on the source file again (see the
+{doc}`CLI page </cli>`), or build the grove again in your program from the source data and save
+it. See {doc}`format` for the
+format versions.
+
+genogrove 0.28.0 keeps the layout but changes two payloads. Create these files again too: every
+index from `genogrove idx` of 0.27.x or earlier, and every grove of `gio::gff_entry` that your
+program saved with 0.27.x. Build the second kind again from the GFF/GTF file: 0.28.0 does not
+reject the old file, and it cannot read it correctly. {doc}`format` explains why.
 
 ## Custom data types
 
@@ -482,9 +490,11 @@ rather than an arbitrary stream.
 
 **Errors.** Every `deserialize` (`grove::deserialize`, `node::deserialize_block`,
 `registry::deserialize`, `serialization_traits<std::string>::deserialize`) throws
-`std::runtime_error` (an {term}`exception`) on a corrupt or truncated stream, and on a stream of a
-different format than the build reads (bad {term}`magic`; see {doc}`format` for which build reads
-which format). `node::deserialize_block` additionally validates the B+ tree invariants — the size
+`std::runtime_error` (an {term}`exception`) on a corrupt or truncated stream.
+`grove::deserialize` also throws it on a stream that is not a grove stream (bad {term}`magic`),
+and on a grove stream of a different format version than the build reads (the message names both
+versions; see {doc}`format` for which build reads which format). A registry stream has no magic
+and no version, so `registry::deserialize` cannot make these two checks. `node::deserialize_block` additionally validates the B+ tree invariants — the size
 rules every {term}`node` must satisfy (`num_keys < order`, `num_children <= order`). All
 `deserialize` methods are `[[nodiscard]]`, so accidentally discarding the result is a compiler
 warning.
