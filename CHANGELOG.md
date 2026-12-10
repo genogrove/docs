@@ -2,6 +2,15 @@
 
 All notable changes to the genogrove documentation project will be documented in this file.
 
+## 2026-12-10
+
+### Added
+- GFF guide (Python): `GffEntry.attributes` is `dict[str, list[str]]` and keeps every value of a repeated name; `get_attributes(key)` replaces `get_attribute(key)`; the single-value helpers read the first value, with the exception for a line with several parents; a script that reads and changes attributes, with its output; the changes for code written for pygenogrove 0.10.0 ([#307](https://github.com/genogrove/docs/pull/307), closes [#292](https://github.com/genogrove/docs/issues/292))
+- Serialization format page (Python): what pygenogrove 0.10.0 and 0.10.1 read from the `GffGrove` files of each other, and when to build the grove again from the GFF/GTF file ([#307](https://github.com/genogrove/docs/pull/307), closes [#292](https://github.com/genogrove/docs/issues/292))
+
+### Changed
+- The Python docs build and the version examples use pygenogrove 0.10.1 (`requirements.txt`, `conf.py`, `installation.md`); macOS wheels need macOS 15 or newer, with the advice for macOS 14 ([#307](https://github.com/genogrove/docs/pull/307))
+
 ## 2026-12-09
 
 ### Added
