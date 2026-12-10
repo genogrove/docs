@@ -30,10 +30,14 @@ two threads target different chromosomes: they still touch the shared root-node 
 ### What concurrent access *is* safe
 
 - **Concurrent reads of a grove that no thread mutates.** Once a grove is fully built and will not be
-  modified again, any number of threads may query it simultaneously — `intersect`, `flanking`, and
-  `get_neighbors` only read grove state and build their own local result. (This is the standard C++
-  guarantee for concurrent `const` access, not a grove feature; note that `intersect` happens to lack
-  a `const` qualifier but performs no mutation.)
+  modified again, any number of threads may query it simultaneously — `intersect`, `overlaps_any`,
+  `flanking`, and `get_neighbors` only read grove state and build their own local result. (This is
+  the standard C++ guarantee for concurrent `const` access, not a grove feature; note that
+  `intersect` happens to lack a `const` qualifier but performs no mutation.)
+- **One exception: `owns()`.** It is `const`, but its first call, and its first call after
+  `compact()`, build a set of key addresses inside the grove. Two threads that call `owns()` on one
+  grove at the same time race. Call it once from one thread before the threads start, or guard it
+  with the same lock as a writer (see {doc}`grove/removing`).
 - **Independent groves in different threads.** Separate grove instances share nothing except the
   process-wide `registry` (below), so operating on them in parallel is safe.
 

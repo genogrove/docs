@@ -155,8 +155,8 @@ Expected output:
 
 `gene3` at `[500, 600]` does not overlap `[150, 350]`, so it is not reported. If the compiler
 cannot find `genogrove/structure/grove/grove.hpp`, the `-I` path is wrong; if the linker reports
-undefined `genogrove::` symbols, `-L` / `-lgenogrove` is missing. A CMake project links
-`genogrove::genogrove` instead — see {doc}`installation`.
+undefined `genogrove::` symbols, `-L` / `-lgenogrove` is missing. A CMake project links the
+genogrove CMake target instead — see {doc}`installation`.
 
 ::::
 

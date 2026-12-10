@@ -85,6 +85,46 @@ mean a specific strand; if you need strict strand equality, filter the returned 
 
 :::::
 
+## Yes-or-no queries (`overlaps_any`)
+
+Sometimes you only need to know *whether* a region overlaps a stored key, not which keys: for
+example to keep the reads that hit an annotated gene.
+
+:::::{tab-set}
+
+::::{tab-item} {{ cpp_tab }}
+:sync: cpp
+
+Continuing with `my_grove` from above:
+
+```cpp
+if (my_grove.overlaps_any(gdt::interval{175, 225}, "chr1")) {
+    std::cout << "at least one hit\n";
+}
+```
+
+`overlaps_any(const key_type& query, std::string_view index)` (genogrove 0.28.0) returns `true`
+when one key or more of the index overlaps the query, and `false` when none does or the index does
+not exist. The search stops at the first hit and builds no result, so it is faster than
+`!my_grove.intersect(query, index).get_keys().empty()`. It takes one index; to ask about every
+index, call it for each name or use `intersect(query)`.
+
+::::
+
+::::{tab-item} {{ py_tab }}
+:sync: py
+
+Already covered by `intersect`: a `QueryResult` has a length, so test it directly.
+
+```python
+if len(g.intersect(pg.GenomicCoordinate("*", 175, 225), "chr1")) > 0:
+    print("at least one hit")
+```
+
+::::
+
+:::::
+
 ## Working with results
 
 A query returns the matching **{term}`key handles <key>`** — the same handles inserts return — so a

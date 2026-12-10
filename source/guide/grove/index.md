@@ -240,9 +240,15 @@ groves.push_back(std::move(my_grove));
 // void f(gst::grove<gdt::interval, std::string> g);   // pass-by-value copies
 ```
 
+A move hands over everything: after `std::move`, the source grove is empty (no indexes, a key count
+of zero) and can be destroyed or assigned again. A move assignment (`dest = std::move(src)`) first
+releases the trees that `dest` held. Key pointers that you got before the move stay valid; they now
+belong to the destination grove.
+
 The key pointers a grove hands out (from inserts and queries) point into storage the grove owns.
 They stay valid until `compact()` ({term}`compact`) is called, which invalidates every indexed key
-pointer — see {doc}`removing`.
+pointer — see {doc}`removing`. To test whether a pointer is a live key of a grove, use `owns()`
+(also in {doc}`removing`).
 
 ::::
 

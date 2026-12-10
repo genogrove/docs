@@ -15,9 +15,10 @@ pygenogrove
   tab shows the version it documents. See {doc}`installation`.
 
 CLI
-  The `genogrove` command-line program that ships with the C++ library. Its two commands are
-  `idx` (build a `.gg` {term}`index file <index>` from a BED or GFF file) and `isec` (intersect a
-  query file with a BED file or a prebuilt index). See {doc}`/cli`.
+  The `genogrove` command-line program that ships with the C++ library. Its three commands are
+  `idx` (build a `.gg` {term}`index file <index>` from a BED or GFF file), `isec` (intersect a
+  query file with a BED or GFF file or a prebuilt index) and `match` (compare chains of intervals
+  with the chains in an index). See {doc}`/cli`.
 
 grove
   The central data structure: one {term}`B+ tree` per {term}`index` (chromosome), holding
@@ -297,7 +298,9 @@ zlib
 
 magic
   The first few bytes of a file that identify its type (`"GROV"` for a CLI `.gg`). A "bad magic"
-  error means the file is not what the reader expected.
+  or "magic mismatch" error means the file is not what the reader expected. A grove stream of
+  another {term}`format version` gets its own error, which names the version of the file and the
+  version that the build reads.
 
 singleton
   A class with exactly one instance per process, reached through `instance()` rather than created

@@ -116,6 +116,11 @@ without removals as soon as a tree has internal nodes; compaction pays off once 
 dominate the difference. ("Vertex" is the graph word for a key: `indexed_vertex_count()` counts the
 keys the trees hold.)
 
+If `compact()` throws (copying a key can throw, for example when memory runs out), **the grove is
+left unchanged** (genogrove 0.27.1 and later): it copies all keys first and switches to the new
+storage only when nothing more can throw. This is different from the inserts, after which a grove
+must be discarded (see {doc}`inserting`).
+
 ::::
 
 ::::{tab-item} {{ py_tab }}
@@ -167,6 +172,79 @@ releases the GIL.
 - `external_vertex_count()` — graph-only keys added with `add_external_key`
 - `vertex_count()` — the two together
 - `key_storage_size()` — storage slots in use: live keys + separator keys + dead slots
+
+::::
+
+:::::
+
+## Checking a key handle (`owns`)
+
+A handle is only good for the grove that returned it, and only while its key is live. The graph
+calls (`add_edge`, `link_if`, `link_with`) store the handles they get and check only that they are
+not null. An edge to a key of **another grove**, or to a key that was **removed**, is read later
+after its storage is gone.
+
+:::::{tab-set}
+
+::::{tab-item} {{ cpp_tab }}
+:sync: cpp
+
+In C++ the caller is responsible for the lifetime of a pointer, so the check is optional.
+`owns(key)` (genogrove 0.27.2 and later) is the check for code that cannot trust its pointers, for
+example a language binding that must raise an error and not crash:
+
+```cpp
+#include <stdexcept>
+
+using grove_t = gst::grove<gdt::interval, std::string>;
+using key_t   = gdt::key<gdt::interval, std::string>;
+
+void checked_add_edge(grove_t& g, key_t* source, key_t* target) {
+    if (!g.owns(source) || !g.owns(target)) {
+        throw std::invalid_argument("key does not belong to this grove, or was removed");
+    }
+    g.add_edge(source, target);
+}
+```
+
+`bool owns(const key* k) const noexcept` returns:
+
+- `true` for a live key of this grove: an indexed key that is linked in a tree, or an
+  {term}`external key`;
+- `false` for a null pointer, a key of another grove (or of a `grove_view`), a key that
+  `remove_key()` unlinked, and an internal separator key.
+
+It does not tell which index a key is in.
+
+**Cost** (genogrove 0.27.3 and later). The first call scans all live keys into a set of addresses,
+which is O(N). Each later call is one lookup in that set. The grove keeps a built set current: an
+insert, `remove_key()` and `add_external_key()` each change one entry. Only `compact()` empties it,
+so the first call after `compact()` scans again. A check for each of E edges on N keys therefore
+costs O(N + E), and the check is cheap enough to run for every edge.
+
+**Memory.** A grove on which `owns()` was never called holds an empty set. After the first call
+the set holds one entry for each live key (some tens of bytes) until the grove is destroyed. Keep
+this in mind for a very large grove.
+
+**Rules:**
+
+- **Do not keep key pointers across `compact()`.** `owns()` compares addresses only. An old pointer
+  can compare equal to a different live key when its address is used again. Find the keys again
+  with a query.
+- **Do not call `owns()` from two threads at the same time on one grove.** It is `const`, but the
+  first call, and the first call after `compact()`, write the set (see
+  {doc}`/guide/thread_safety`).
+- **Change keys through the grove only.** The set does not see a leaf that was edited directly
+  through `get_root_nodes()`.
+
+::::
+
+::::{tab-item} {{ py_tab }}
+:sync: py
+
+A `Key` keeps its grove alive, so a handle cannot outlive its grove. Two rules keep every handle
+valid: use a `Key` only with the grove that returned it, and drop every `Key` you hold after
+`remove_key` on it or after `compact()`. Find the keys again with a query when you need them.
 
 ::::
 

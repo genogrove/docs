@@ -219,6 +219,11 @@ only pointers from `add_external_key` ({term}`external keys <external key>`) sur
 construct yourself is an ordinary value: copyable, movable, destroyed with its scope (the block of
 code it was declared in).
 
+A move of a `key<K, D>` is `noexcept` exactly when the moves of `K` and `D` are (genogrove 0.27.1
+and later). This is the case for the usual payloads: numbers, `std::string`, and the BED, GFF and
+VCF record types. If the move of your payload type can throw, the exception reaches the caller;
+before 0.27.1 it ended the program.
+
 A key without a payload costs nothing extra on GCC and Clang
 (`sizeof(gdt::key<gdt::interval>) == sizeof(gdt::interval)` — `sizeof` is the size in bytes — via
 `[[no_unique_address]]`, an attribute that lets the compiler give an empty payload no space at all).

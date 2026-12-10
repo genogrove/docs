@@ -44,19 +44,28 @@ to skip it:
 
 ```cpp
 #include <genogrove/io/gg_format.hpp>
-#include <genogrove/io/bed_reader.hpp>
+#include <genogrove/io/gff_reader.hpp>
 
 namespace gio = genogrove::io;
 
-// A BED index written by `genogrove idx features.bed -o index.gg` (see the CLI page):
-// interval keys, bed_entry payloads, string edge labels
-auto cli_view = gst::grove_view<gdt::interval, gio::bed_entry, std::string>::open(
+// A GFF/GTF index written by `genogrove idx genes.gtf -o index.gg` (see the CLI page):
+// interval keys, gff_entry payloads, string edge labels
+auto cli_view = gst::grove_view<gdt::interval, gio::gff_entry, std::string>::open(
     "index.gg", gio::gg_header::SIZE);
 ```
 
+This works for a GFF/GTF index. A BED index of the CLI has its chromosome names between the header
+and the grove and a payload type of the CLI, so query it with `genogrove isec` (see {doc}`format`).
+
 `open` throws `std::runtime_error` (an {term}`exception`) on a missing file, a bad {term}`magic`
-value, a non-seekable or truncated {term}`stream`, or a malformed directory. Assign the result of
-`open()` to a variable, as above, and keep using that variable. You cannot copy or move a view.
+value, a non-seekable or truncated {term}`stream`, or a malformed directory: for example two
+indexes with the same name, or a block whose length runs past the end of the file. Assign the
+result of `open()` to a variable, as above, and keep using that variable. You cannot copy or move a
+view.
+
+`open` reads only the directory, so it cannot find damage inside a block. The view checks each
+block when a query first reaches it. **A query on a damaged file can therefore throw
+`std::runtime_error` too**, although `open` succeeded; {doc}`format` lists the checks.
 
 ::::
 
@@ -118,6 +127,9 @@ Continuing with `view` from above (add `#include <iostream>` for `std::cout`):
 auto hits = view.intersect(gdt::interval{100, 200}, "chr1");
 auto all  = view.intersect(gdt::interval{100, 200});
 
+// Yes or no only: stops at the first overlapping key and builds no result
+if (view.overlaps_any(gdt::interval{100, 200}, "chr1")) { std::cout << "at least one hit\n"; }
+
 // Nearest non-overlapping neighbours on either side
 auto fl = view.flanking(gdt::interval{100, 200}, "chr1");
 if (fl.get_predecessor()) { std::cout << "predecessor found\n"; }   // nullptr if there is none
@@ -137,6 +149,10 @@ The search still uses the best neighbours found so far to skip subtrees, and a c
 predicate rejects does not improve them. A strict predicate can therefore make the view read more
 blocks. The result is the same as in `grove::flanking`. Either result field may be null (a {term}`pointer` to nothing); both are null if
 the index is absent. See {doc}`/guide/grove/querying` for the semantics.
+
+`overlaps_any(query, index)` (genogrove 0.28.0) returns `true` when one key or more of the index
+overlaps the query, and `false` when none does or the index does not exist. It reads fewer blocks
+than `intersect`, because it stops at the first hit.
 
 ::::
 
@@ -170,6 +186,8 @@ rejected candidate does not help to skip subtrees. Exceptions that the predicate
 out. Queries hold the GIL,
 because a query pages blocks into the view's cache. See {doc}`/guide/grove/querying` for the
 semantics.
+
+A yes-or-no test is already covered by `intersect`: `len(view.intersect(query, "chr1")) > 0`.
 
 ::::
 
@@ -321,7 +339,10 @@ Methods:
 - `static grove_view open(const std::string& path, std::streamoff data_offset = 0)` — open a `.gg`;
   throws `std::runtime_error`
 - `intersect(const key_type& query, std::string_view index)` /
-  `intersect(const key_type& query)` → `query_result`
+  `intersect(const key_type& query)` → `query_result`; throws `std::runtime_error` on a damaged
+  block
+- `overlaps_any(const key_type& query, std::string_view index)` → `bool`; `true` if one key or more
+  overlaps the query (genogrove 0.28.0); throws `std::runtime_error` on a damaged block
 - `flanking(const key_type& query, std::string_view index)` /
   `flanking(query, index, Pred is_compatible)` → `flanking_query_result` (`get_predecessor()` /
   `get_successor()`, each a key pointer or `nullptr`)

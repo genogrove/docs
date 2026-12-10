@@ -155,6 +155,20 @@ the tree's order, exactly as for a sorted insert above. The container must satis
 `std::ranges::forward_range` and `std::ranges::sized_range` — it can be walked front to back and
 knows its own size, as a `std::vector` does.
 
+**Give the container away to save the copies** (genogrove 0.28.0). The call above passes `data` as
+a named variable, so each record is copied into the grove and `data` stays unchanged. If you do not
+need the container afterwards, pass it with `std::move`: the data of each record is then moved into
+the grove, with no copy.
+
+```cpp
+auto keys = my_grove.insert_data("chr1", std::move(data), gst::sorted, gst::bulk);
+// do not read `data` after this call: its records are moved-from, also when the insert throws
+```
+
+A view or a `std::span` over a container is always copied, because the container behind it is
+still yours. The overload without `gst::sorted`, `insert_data(index, data, gst::bulk)`, sorts the
+container for you; pass `std::move(data)` to it too to avoid each copy.
+
 For loading 1M intervals into an empty index, expect roughly: plain inserts 10–20 s, sorted
 inserts 2–5 s, bulk 0.5–1 s.
 
@@ -260,6 +274,42 @@ g.add_edge(k, enhancer)       # link the two keys with a directed edge
 ```
 
 The typed `BedGrove` / `GffGrove` always carry a record payload (see {doc}`loading_data`).
+
+::::
+
+:::::
+
+## When an insert throws
+
+An insert rarely fails, but when it does the grove is no longer usable.
+
+:::::{tab-set}
+
+::::{tab-item} {{ cpp_tab }}
+:sync: cpp
+
+`insert()` and every `insert_data()` overload (single, sorted, bulk) are **not exception-safe**.
+
+- **What can throw:** `std::bad_alloc` (out of memory), or anything that the copy, the comparison
+  or the `aggregate` function of the key type throws. The built-in key types (`interval`,
+  `genomic_coordinate`, `numeric`, `kmer`) do not throw in `aggregate`.
+- **State after a throw:** the grove can hold a node with too many keys, an outdated separator key,
+  or a key count that is too high (`indexed_vertex_count()`, `vertex_count()`). A bulk insert that
+  fails can leave a part of the batch inserted.
+- **What to do:** no call repairs the grove or drops one index. Discard the grove and build a new
+  one.
+
+If you write your own key type, make its `aggregate`, comparison and assignment functions not
+throw (see {doc}`custom_key_types`).
+
+::::
+
+::::{tab-item} {{ py_tab }}
+:sync: py
+
+The same rule holds for `insert`, `insert_sorted` and `insert_bulk`. With the built-in key types
+the only failure inside the tree is a lack of memory, which Python reports as `MemoryError`. After
+such an error, discard the grove and build a new one.
 
 ::::
 

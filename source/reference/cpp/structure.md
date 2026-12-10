@@ -39,7 +39,8 @@ matching `grove_view`. A key type missing one of the concept's six operations fa
 Both `grove` and `node` are **non-copyable, move-only** types (Rule of Five). Copy construction
 and copy assignment are deleted because these classes manage owned raw pointers—a shallow copy
 would cause double-free. Move construction and move assignment are provided so groves can be
-returned from functions (e.g., `grove::deserialize()`) and stored in containers.
+returned from functions (e.g., `grove::deserialize()`) and stored in containers. A moved-from
+grove is empty, and a move assignment releases the trees that the destination held.
 
 ```{eval-rst}
 .. doxygenclass:: genogrove::structure::grove
@@ -87,6 +88,9 @@ leaves it null, since nothing there routes by maximum.
 ```
 
 ## graph_overlay
+
+`graph_overlay` is **non-copyable and movable**: a copy would share its edge state with the
+original. Use the reference that `grove::graph()` returns.
 
 ```{eval-rst}
 .. doxygenclass:: genogrove::structure::graph_overlay

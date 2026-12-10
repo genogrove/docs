@@ -110,6 +110,17 @@ the BED/GFF readers; usable directly to stream the raw lines overlapping a locus
    :undoc-members:
 ```
 
+### gff_attributes
+
+The type of `gff_entry::attributes` (genogrove 0.28.0): the names of column 9, each with one or
+more values. See {doc}`the GFF guide </guide/io/gff>` for examples.
+
+```{eval-rst}
+.. doxygenclass:: genogrove::io::gff_attributes
+   :members:
+   :undoc-members:
+```
+
 ### sam_entry
 
 ```{eval-rst}
