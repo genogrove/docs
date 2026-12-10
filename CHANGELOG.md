@@ -2,6 +2,23 @@
 
 All notable changes to the genogrove documentation project will be documented in this file.
 
+## 2026-12-09
+
+### Added
+- CLI page: the new `match` command (`--tolerance`, `--strict-ends`, the classes `full`, `contained` and `partial`); `isec --chain`, `-u/--unique`, `--invert` and `-c/--count`; the build command with `-DBUILD_CLI=ON`; the example files `genes.gtf`, `regions.bed` and `reads.bed`, so that the commands can be run as shown ([#306](https://github.com/genogrove/docs/pull/306), closes [#304](https://github.com/genogrove/docs/issues/304))
+- GFF guide and C++ reference: the class `gff_attributes` behind `gff_entry::attributes` (several values for one name, `first`, `values`, `at`, `add`, `set`, `for_each`), `get_attributes()`, and how to change code written for 0.27.x ([#306](https://github.com/genogrove/docs/pull/306), closes [#284](https://github.com/genogrove/docs/issues/284))
+- Grove guide: `grove::owns()` with its answers, cost, memory and rules; `overlaps_any()` on `grove` and `grove_view`; bulk insert that moves the data of a container passed with `std::move`; a "When an insert throws" section; the `compact()` guarantee; the move rules for `grove` and `graph_overlay` ([#306](https://github.com/genogrove/docs/pull/306), closes [#297](https://github.com/genogrove/docs/issues/297), closes [#302](https://github.com/genogrove/docs/issues/302), closes [#299](https://github.com/genogrove/docs/issues/299), closes [#287](https://github.com/genogrove/docs/issues/287))
+- BED guide: the BED12 block limit and block bounds, and `bed_reader::extra_fields()` with a loop example ([#306](https://github.com/genogrove/docs/pull/306), closes [#285](https://github.com/genogrove/docs/issues/285))
+- Serialization format page: a "Checks on a damaged file" section (tree depth limit of 128 levels, block checks, the exception types), the two grove stream errors, and the note that a `grove_view` query can throw, not only `open()` ([#306](https://github.com/genogrove/docs/pull/306), closes [#289](https://github.com/genogrove/docs/issues/289), closes [#290](https://github.com/genogrove/docs/issues/290))
+- Installation page: `find_package(genogrove 0.28 CONFIG REQUIRED)` with the install layout and the same-minor-version rule, the target name for each integration method, and a table of the CMake options with their defaults ([#306](https://github.com/genogrove/docs/pull/306), closes [#288](https://github.com/genogrove/docs/issues/288), closes [#298](https://github.com/genogrove/docs/issues/298))
+- Glossary: an entry for `chain` ([#306](https://github.com/genogrove/docs/pull/306))
+
+### Changed
+- Docs updated to genogrove v0.28.0: the version in `conf.py`, the README badge and the `cli.md` sample ([#306](https://github.com/genogrove/docs/pull/306), closes [#291](https://github.com/genogrove/docs/issues/291), closes [#300](https://github.com/genogrove/docs/issues/300), closes [#303](https://github.com/genogrove/docs/issues/303), closes [#305](https://github.com/genogrove/docs/issues/305))
+- CLI page: `idx` on a GFF/GTF file builds a linked gene model (shared exons, `transcript` / `first:` / `next:` edges) with a supported input layout; `idx --links` takes a tag column for a GFF/GTF index; the default order is 64; the new meaning of `-s`; six-column GFF output rows; `--hops` follows every graph edge; the output file rules (an output that is an input is rejected, the write goes through a temporary file) ([#306](https://github.com/genogrove/docs/pull/306), closes [#304](https://github.com/genogrove/docs/issues/304), closes [#286](https://github.com/genogrove/docs/issues/286))
+- Serialization pages: the payload tags are `0x04` (GFF) and `0x05` (BED); an index from `genogrove idx` of 0.27.x or earlier must be created again; a grove of `gff_entry` saved by 0.27.x must be built again from the GFF/GTF file, because 0.28.0 does not reject it and cannot read it correctly; the partial reading example checks the file header before it opens a view on a CLI index ([#306](https://github.com/genogrove/docs/pull/306))
+- The required Apple Clang version is 17 or newer on the installation page, the quickstart and the front page ([#306](https://github.com/genogrove/docs/pull/306))
+
 ## 2026-10-30
 
 ### Added
