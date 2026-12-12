@@ -112,6 +112,11 @@ stream, such as the 12-byte {doc}`file header <format>` the {doc}`genogrove CLI 
 `open` raises `RuntimeError` (an {term}`exception`) on a missing file, a bad {term}`magic` value, a
 non-seekable source or a malformed directory. It {term}`releases the GIL <GIL>`.
 
+`open` reads the directory and the length in front of each block, but not the blocks themselves.
+Its cost therefore grows with the number of blocks, and it cannot find damage inside a block. The
+view checks each block when a query first reaches it. **A query on a damaged file can therefore
+raise `RuntimeError` too**, although `open` succeeded; {doc}`format` lists the checks.
+
 ::::
 
 :::::
@@ -124,8 +129,8 @@ gets read: `intersect` pages in the descent path plus the overlapping leaves; `f
 in more blocks, because it can branch into both sides of the query. A flanking predicate (see
 below) can increase this number.
 
-The **first** query on an index reads some more blocks: the right edge of the tree of that index
-and of the tree stored before it. The view uses them to check that the trees are stored one after
+The **first** query on an index reads some more blocks: the right edge (the rightmost node on each
+level) of the tree of that index and of the tree stored before it. The view uses them to check that the trees are stored one after
 the other (genogrove 0.28.0 and later; in Python from pygenogrove 0.11.0). This is done one time
 for each tree, so later queries on the same index read only their own path and leaves.
 
@@ -312,8 +317,9 @@ assert(view.blocks_loaded() <= view.block_count());  // never more than the file
 ```
 
 The example file `grove.gg` has only one block, so both numbers are 1 after the query. On a file
-with many blocks, `blocks_loaded()` stays much smaller than `block_count()` after a query: that is
-the proof of a partial read.
+with many blocks, `blocks_loaded()` stays much smaller than `block_count()` after a query on a
+small region: that is the proof of a partial read. A query that covers all keys loads all node
+blocks, and the view keeps each block that it has loaded.
 
 `get_order()` is the tree {term}`order` the grove was built with (the `100` in `grove(100)`).
 `get_index_names()` reads nothing beyond the directory already loaded at `open()`. Unlike
@@ -334,8 +340,9 @@ assert view.blocks_loaded() <= view.block_count()    # never more than the file 
 ```
 
 The example file `grove.gg` has only one block, so both numbers are 1 after the query. On a file
-with many blocks, `blocks_loaded()` stays much smaller than `block_count()` after a query: that is
-the proof of a partial read.
+with many blocks, `blocks_loaded()` stays much smaller than `block_count()` after a query on a
+small region: that is the proof of a partial read. A query that covers all keys loads all node
+blocks, and the view keeps each block that it has loaded.
 
 `get_order()` is the tree {term}`order` the grove was built with (the `100` in `Grove(100)`).
 `get_index_names()` reads nothing beyond the directory already loaded at `open()`. Already covered: to list

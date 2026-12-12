@@ -22,8 +22,11 @@ The `genogrove::structure` namespace contains core data structures for genomic d
 
 ### sorted and bulk
 
-The two constants that a call to `insert_data` passes to select the sorted or the bulk insertion:
-`gst::sorted` is a `sorted_t` and `gst::bulk` is a `bulk_t`.
+The two constants that a call to `insert_data` passes to select the {term}`sorted insert` or the
+{term}`bulk insert`: `genogrove::structure::sorted` is a `sorted_t` and
+`genogrove::structure::bulk` is a `bulk_t`. Example:
+`my_grove.insert_data("chr1", data, genogrove::structure::sorted, genogrove::structure::bulk);`.
+See {doc}`the inserting guide </guide/grove/inserting>`.
 
 ```{eval-rst}
 .. doxygenvariable:: genogrove::structure::sorted
@@ -63,7 +66,7 @@ grove is empty, and a move assignment releases the trees that the destination he
 
 ### flanking_predicate
 
-The concept that constrains the predicate of `grove::flanking(query, index, is_compatible)` and of
+The {term}`concept` that constrains the {term}`predicate` of `grove::flanking(query, index, is_compatible)` and of
 `grove_view::flanking`: a function that takes two key values (the candidate and then the query, as
 `const key_type&`) and returns `bool`. It is declared in the `detail` namespace; you do not name
 it in your code, but the compiler names it when a predicate does not fit. See

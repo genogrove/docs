@@ -24,10 +24,12 @@ void add_edge(key* source, key* target, M&& metadata);    // when edge_data_type
 (its third {term}`template` argument) is accepted, a string literal for a `std::string` edge type,
 a number for `double`.
 
-The two-argument form also compiles on a grove **with** an edge metadata type. The edge then
-holds a value-initialized metadata value (`0` for a number, an empty string), so the type must be
-default-constructible. You cannot tell such an edge from an edge with a real `0`: give the
-metadata when the difference is important.
+You can also call the two-argument form on a grove **with** an edge metadata type, as in
+`g.add_edge(exon1, exon2);` on the grove below. The edge then holds an empty metadata value, built
+with no arguments: `0` for a number, an empty string for a `std::string`. The metadata type must
+therefore be one that can be built with no arguments. You cannot tell such an edge from an edge
+with a real `0`: give the metadata when the difference is important. (In Python an edge without
+metadata holds `None`, which is different from `0`.)
 
 ```cpp
 gst::grove<gdt::interval, std::string, double> g(100);
@@ -146,10 +148,11 @@ yes or no for a pair) says yes. This is the idiom for chaining exons into transc
 ::::{tab-item} {{ cpp_tab }}
 :sync: cpp
 
-One function, two predicate shapes. Returning `bool` adds a plain edge (on a grove with an edge
-metadata type: an edge with value-initialized metadata, as for the two-argument `add_edge`); returning
+One function, two predicate shapes. Returning `bool` adds a plain edge; returning
 `std::optional<edge_data_type>` (a value that may be empty) adds an edge **with** that metadata when
-the optional holds a value and skips the pair when it is empty. The predicates below are
+the optional holds a value and skips the pair when it is empty. On a grove with an edge metadata
+type, a `bool` predicate adds edges with an empty metadata value, as the two-argument `add_edge`
+does. The predicates below are
 {term}`lambdas <lambda>` — unnamed functions written inline — that receive the two key handles:
 
 ```cpp

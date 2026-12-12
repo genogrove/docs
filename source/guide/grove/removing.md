@@ -83,8 +83,9 @@ call `remove_all_edges` first. The key stays in the grove's storage as a dead sl
 `compact()` rebuilds the key storage so it holds exactly the live keys, remapping the graph edges to
 the moved keys. It is O(N + E) — its cost grows with the number of keys plus the number of edges —
 and runs only when you call it. The edges of each key keep their order, with one exception: on a
-grove that was loaded with `deserialize()`, `compact()` can change the order of a key's incoming
-edges (see {doc}`/guide/graph/navigating`).
+grove that was loaded from a file ({term}`deserialize`), `compact()` can change the order of a
+key's incoming edges. Do not depend on that order after `compact()` on such a grove (see
+{doc}`/guide/graph/navigating`).
 
 :::{warning}
 `compact()` **invalidates every indexed key handle** obtained earlier from inserts, queries or graph

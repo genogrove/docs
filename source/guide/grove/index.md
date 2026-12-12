@@ -118,7 +118,8 @@ int main() {
 
 An order below 3 throws the {term}`exception` `std::invalid_argument("grove order must be >= 3")`:
 with order 2, splitting a full internal node would leave its new sibling with zero keys, which a
-B+ tree forbids. `get_order()` returns the order a grove was built with.
+B+ tree forbids. `get_order()` returns the order a grove was built with: `grove2.get_order()` is
+`100`.
 
 ::::
 

@@ -7,13 +7,28 @@ alternative bases), `QUAL` (confidence), `FILTER` (`PASS` or the reason a call f
 each sample's genotype, such as `0/1`. A SNP is a change of one base. One reader handles plain VCF, block-compressed (`bgzip`) VCF
 and binary BCF, and tells them apart itself. Coordinates are **0-based half-open**:
 `start = POS - 1` and `end = start +` the number of reference bases that the record covers. For an
-ordinary record this number is `len(REF)`, so a SNP spans one base. For a record with an `END`
-value in INFO (a gVCF block such as `<NON_REF>`, or a structural variant such as `<DEL>`) `end`
-is that `END` position, and for a symbolic allele with `SVLEN` the number is the SV length plus
-one; these are the spans that htslib reports. `to_interval()` and
+ordinary record this number is `len(REF)`, so a SNP spans one base. `to_interval()` and
 `to_coordinate()` subtract 1 from `end` to give a {term}`grove` {term}`key` — the same rule as BED
-and BAM, not the GFF one (see {doc}`index`). The key of a block or a structural variant therefore
-covers the full block or variant, not only its first base.
+and BAM, not the GFF one (see {doc}`index`).
+
+Two kinds of record cover more bases than `REF` shows. The reader does not calculate their span
+itself: it takes the span from {term}`htslib`.
+
+- A record with an `END` value in INFO. Examples are a gVCF block (one record for a run of
+  positions without a variant, written with the allele `<NON_REF>`) and a structural variant, a
+  large change such as a deletion. `end` is the `END` position: the record
+  `chr1 200 . A <DEL> . . END=600` has `start = 199` and `end = 600`.
+- A structural variant with an `SVLEN` value (the length of the variant) and a *symbolic allele*,
+  a name in angle brackets in place of the bases. For a deletion `<DEL>`, and for other alleles
+  that remove or repeat reference bases such as `<DUP>` and `<CNV>`, the record covers
+  `1 + SVLEN` bases (the sign of `SVLEN` is ignored): `<DEL>` at `POS` 2000 with `SVLEN=-300` has
+  `start = 1999` and `end = 2300`. An insertion `<INS>` covers only `len(REF)` bases, because it
+  removes no reference base.
+
+When a record has `END` and `SVLEN`, the longer of the two spans applies. The `SVLEN` rule needs
+htslib 1.22 or later, and the set of alleles that it applies to changed between htslib versions;
+an older htslib uses only `END` and `len(REF)`. The key of a block or a structural variant covers
+the full block or variant, not only its first base.
 
 The snippets read `calls.vcf.gz`; substitute any VCF or BCF file. If you have none, save these lines
 (the columns are tab-separated) as `calls.vcf` and use that name:
@@ -127,13 +142,13 @@ locus of an indexed file — see {doc}`region_access`.
 | Field | Type |
 |---|---|
 | `chrom` | `std::string` |
-| `start`, `end` | `size_t` (unsigned integer), 0-based half-open: `POS - 1`, and `start + len(REF)` for an ordinary record (the `END` position, or the `SVLEN` span, for a block or a symbolic allele; see the top of the page) |
+| `start`, `end` | `size_t` (unsigned integer), 0-based half-open: `POS - 1`, and `start + len(REF)` for an ordinary record (a record with `END` or `SVLEN` can cover more; see the top of the page) |
 | `id` | `std::string`, empty for `.` |
 | `ref` | `std::string` |
 | `alt` | `std::vector<std::string>` (a list); empty for `ALT=.`; symbolic alleles (`<*>`, `<NON_REF>`, `*`) kept verbatim |
 | `qual`, `qual_missing` | `float`, and `true` when QUAL is `.` |
 | `filter` | `std::vector<std::string>`; `{"PASS"}` when passed, empty for `.` |
-| `info` | `vcf_info` = `std::unordered_map<std::string, vcf_info_value>` (INFO key → value); the value is a `std::variant<bool, std::vector<int32_t>, std::vector<float>, std::string>`, i.e. one of Flag, Integer, Float, String — numeric fields are always lists, even for a single value (`DP=12` holds the list `{12}`). A missing number (`.`) stays in the list as htslib's marker: `INT32_MIN` (`bcf_int32_missing`) in an Integer list, a NaN in a Float list (test it with `std::isnan`). A String field with more than one value is one string with the commas (`NM=a,b` holds `"a,b"`) |
+| `info` | `vcf_info` = `std::unordered_map<std::string, vcf_info_value>` (INFO key → value); the value is a `std::variant<bool, std::vector<int32_t>, std::vector<float>, std::string>`, i.e. one of Flag, Integer, Float, String — numeric fields are always lists, even for a single value (`DP=12` holds the list `{12}`). A missing number (`.`) stays in the list as htslib's marker: `INT32_MIN` (the number `-2147483648`) in an Integer list, and a NaN ("not a number") in a Float list; test for a NaN with `std::isnan` from `<cmath>`. A String field with more than one value is one string with the commas (`NM=a,b` holds `"a,b"`) |
 | `format` | `std::vector<std::string>` FORMAT keys in column order |
 | `samples` | `std::vector<sample_genotype>`, parallel to `get_sample_names()` |
 
@@ -162,7 +177,8 @@ auto it = v.info.find("DP");                     // the map position of "DP", or
 if (it != v.info.end()) {
     // std::get_if returns a pointer to the integer list if DP holds one, otherwise a null pointer
     auto* depth = std::get_if<std::vector<int32_t>>(&it->second);
-    if (depth != nullptr && !depth->empty()) {
+    // INT32_MIN (from <cstdint>) is the marker for a missing number: DP=.
+    if (depth != nullptr && !depth->empty() && (*depth)[0] != INT32_MIN) {
         std::cout << "depth " << (*depth)[0] << "\n";   // the first value of the list
     }
 }
@@ -178,13 +194,13 @@ if (it != v.info.end()) {
 | Attribute | Type |
 |---|---|
 | `chrom` | `str` |
-| `start`, `end` | `int`, 0-based half-open: `POS - 1`, and `start + len(REF)` for an ordinary record (the `END` position, or the `SVLEN` span, for a block or a symbolic allele; see the top of the page) |
+| `start`, `end` | `int`, 0-based half-open: `POS - 1`, and `start + len(REF)` for an ordinary record (a record with `END` or `SVLEN` can cover more; see the top of the page) |
 | `id` | `str`, empty for `.` |
 | `ref` | `str` |
 | `alt` | `list[str]`; empty for `ALT=.`; symbolic alleles (`<*>`, `<NON_REF>`, `*`) kept verbatim |
 | `qual`, `qual_missing` | `float`, and `True` when QUAL is `.` |
 | `filter` | `list[str]`; `["PASS"]` when passed, empty for `.` |
-| `info` | `dict`; `bool` for Flag, `list[int]` / `list[float]` (always lists, even for a single value), `str`. A missing number (`.`) stays in the list as htslib's marker: `-2147483648` in an integer list, a NaN in a float list (test it with `math.isnan`). A String field with more than one value is one `str` with the commas (`NM=a,b` holds `"a,b"`) |
+| `info` | `dict`; `bool` for Flag, `list[int]` / `list[float]` (always lists, even for a single value), `str`. A missing number (`.`) stays in the list as htslib's marker: `-2147483648` in an integer list, and a NaN ("not a number") in a float list; test for a NaN with `math.isnan` (needs `import math`). A String field with more than one value is one `str` with the commas (`NM=a,b` holds `"a,b"`) |
 | `format` | `list[str]` FORMAT keys in column order |
 | `samples` | `list[SampleGenotype]`, parallel to `get_sample_names()` |
 
@@ -211,7 +227,7 @@ Reading one INFO field, with `v` from the reading loop above:
 
 ```python
 dp = v.info.get("DP")           # the list [12] for DP=12; None when absent
-if dp:
+if dp and dp[0] != -2147483648: # -2147483648 is the marker for a missing number: DP=.
     print("depth", dp[0])       # the first value of the list
 ```
 
@@ -235,7 +251,8 @@ index, `-1` = missing), `phased` (`|` separator), `has_gt`, `fields`
 i.e. one of an integer list, a float list or a string). Numeric fields can have a different
 number of values per sample; htslib pads them to equal length, and the reader removes that padding.
 The `-1` marker is for GT only: a missing number (`.`) in another FORMAT field is `INT32_MIN` in an
-integer list and a NaN in a float list, as in `info`.
+integer list and a NaN in a float list, the same markers as in the `info` row of the `vcf_entry`
+table above.
 
 Methods:
 
@@ -255,7 +272,8 @@ Methods:
 `list[float]` or `str`). Ragged numeric fields (a different number of values per sample) are
 trimmed of the padding htslib adds to make them equal length.
 The `-1` marker is for GT only: a missing number (`.`) in another FORMAT field is `-2147483648` in
-an integer list and a NaN in a float list, as in `info`.
+an integer list and a NaN in a float list, the same markers as in the `info` row of the `VcfEntry`
+table above.
 
 Methods:
 
