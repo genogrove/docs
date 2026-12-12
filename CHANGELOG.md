@@ -2,6 +2,21 @@
 
 All notable changes to the genogrove documentation project will be documented in this file.
 
+## 2026-12-12
+
+### Fixed
+- Custom key types: a key with a start and an end needs `is_interval`, `get_start()` and `get_end()`; without them `intersect` gives wrong results. The `CustomInterval` example has the three members, runs a query and prints the result ([#321](https://github.com/genogrove/docs/pull/321), closes [#311](https://github.com/genogrove/docs/issues/311))
+- Insertion performance: no "O(1)" for sorted insertion, the bulk build spreads the keys evenly and leaves almost full leaves, and the benchmark example compiles (`size_t`, includes, `main()`) ([#321](https://github.com/genogrove/docs/pull/321), closes [#312](https://github.com/genogrove/docs/issues/312), closes [#313](https://github.com/genogrove/docs/issues/313))
+- I/O guide: when a reader fails (at construction or during iteration), the first-line check of the BED and GFF readers, what `get_current_line()` counts with and without a region, `e.what()` in the `catch` block, and `tabix_reader` for BED and GFF only ([#321](https://github.com/genogrove/docs/pull/321), closes [#314](https://github.com/genogrove/docs/issues/314))
+- Serialization format page: an internal block holds the block id of each child, the depth limit counts levels below the root, and what a view and `grove::deserialize` each check ([#321](https://github.com/genogrove/docs/pull/321), closes [#316](https://github.com/genogrove/docs/issues/316))
+- Build requirements: htslib is found through `pkg-config` only (`PKG_CONFIG_PATH`, not `HTSLIB_ROOT`), also for a project that uses `find_package(genogrove)`; Apple Clang 17 in the quickstart ([#321](https://github.com/genogrove/docs/pull/321), closes [#317](https://github.com/genogrove/docs/issues/317))
+- Grove and graph guides: how long the `owns()` set lives, the cost of removing all edges of a key, and the predicate rule for `remove_edges_if` ([#321](https://github.com/genogrove/docs/pull/321), closes [#319](https://github.com/genogrove/docs/issues/319))
+
+### Added
+- I/O guide: the field rules of the BED reader (score, strand, thickness, color, column groups) with their messages, the values of the BAM `mate` field, and the detector error for a file that cannot be opened ([#321](https://github.com/genogrove/docs/pull/321), closes [#315](https://github.com/genogrove/docs/issues/315))
+- CLI page: `-h, --help`, the positional forms of `isec` and `match`, the reserved output name `stdout`, the `protein_id` copy and the attribute-name error of a GFF/GTF index ([#321](https://github.com/genogrove/docs/pull/321), closes [#318](https://github.com/genogrove/docs/issues/318))
+- C++ reference: entries for `key_type_base`, `registry_value`, `has_serialize`, `has_deserialize`, `file_reader_base`, `cigar_string`, `sam_tag_value`, `sam_tags` and `vcf_info` ([#321](https://github.com/genogrove/docs/pull/321), closes [#320](https://github.com/genogrove/docs/issues/320))
+
 ## 2026-12-10
 
 ### Added
