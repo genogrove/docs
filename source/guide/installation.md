@@ -208,11 +208,16 @@ request. You do not need it to use the library, and a default build gets no extr
 
 **htslib not found**
 
-If CMake cannot find htslib:
+CMake finds htslib through `pkg-config` only, so `pkg-config` must find the file `htslib.pc`.
+If htslib is in a directory that `pkg-config` does not search, give the directory that holds
+`htslib.pc`:
 
 ```bash
-# Specify htslib location manually
-cmake -S . -B build -DHTSLIB_ROOT=/path/to/htslib
+# Check what pkg-config finds
+pkg-config --modversion htslib
+
+# Give the directory of htslib.pc
+PKG_CONFIG_PATH=/path/to/htslib/lib/pkgconfig cmake -S . -B build
 ```
 
 **C++20 features not available**

@@ -120,6 +120,21 @@ a size and a start, and the **start is an offset from the `start` of the record*
 position. A block must lie inside the record; a block that ends exactly at the end of the record is
 valid.
 
+The reader checks the optional columns and rejects a line that breaks one of these rules (with
+`skip_invalid_lines` the line is skipped):
+
+- **Score** (column 5): an integer from 0 to 1000. A decimal score, or a larger score such as the
+  ones in some narrowPeak files, is an error (`Invalid score format`, `Invalid score (must be
+  0-1000)`).
+- **Strand** (column 6): exactly one of `+`, `-` and `.`.
+- **Thickness** (columns 7 and 8): `thickStart` is not after `thickEnd`, and both lie inside the
+  record.
+- **Color** (column 9): `R,G,B` with each value from 0 to 255, or a single `0`. A single `0` means
+  "no color": the field is absent in the record, as if the line did not have it.
+- **Column groups**: columns 7 to 9 come together, and columns 10 to 12 come together. A line that
+  stops inside a group is an error (`Incomplete BED9 fields`, `Incomplete BED12 fields`). A line
+  with 3, 4, 5, 6, 9 or 12 columns is always complete.
+
 :::::{tab-set}
 
 ::::{tab-item} {{ cpp_tab }}

@@ -112,10 +112,11 @@ k4 = g.insert_sorted("chr1", pg.GenomicCoordinate("+", 500, 600), {"name": "gene
 
 For large datasets (more than roughly 10K keys per chromosome), insert a whole sorted batch at
 once. On an **empty** index the tree is built bottom-up in O(n), i.e. in a single pass over the
-batch — fully packed leaves first, then the internal levels above them — which is 10–20× faster
-than inserting one key at a time and leaves {term}`nodes <node>` 75–90 % full instead of about
-50 %. On an index that **already has keys**, the batch is appended on
-the right, so every new key must be greater than every existing one.
+batch — the leaves first, with the keys spread evenly across them, then the internal levels above
+them — which is 10–20× faster than inserting one key at a time. The leaf {term}`nodes <node>` of a
+large batch are almost full; a leaf that splits during an unsorted insert is left half full. On an
+index that **already has keys**, the batch is appended on the right, so every new key must be
+greater than every existing one.
 
 Bulk insertion is **per index**: call it once per chromosome.
 

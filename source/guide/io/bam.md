@@ -180,7 +180,7 @@ for aln in strict:                                                        # iter
 | `mapq` | `uint8_t` (0–255) |
 | `cigar` | `std::vector<cigar_element>` — a list of operations, each with `op`, `length`, `to_char()`, `consumes_reference()`, `consumes_query()` |
 | `sequence`, `quality` | `std::string` |
-| `mate` | `std::optional<mate_info>` (`chrom`, `position`, `insert_size`) — may be absent |
+| `mate` | `std::optional<mate_info>` (`chrom`, `position`, `insert_size`) — present for a paired read only. `chrom` is `"="` when the mate is on the same reference and `"*"` when the mate has no reference; `position` is 0-based, and `-1` when it is not available |
 | `tags` | `std::unordered_map<std::string, sam_tag_value>` — tag name → value; the value is a `std::variant` (one of) `char`, `int64_t`, `float`, `std::string` and typed vectors; an `NH:i:1` tag holds the integer 1 |
 
 Helpers: `get_strand()` (`'+'` / `'-'`, `'.'` for an unmapped read), `is_primary()`,

@@ -61,10 +61,10 @@ grove.insert_data("chr1", data, gst::bulk);
 
 - **Empty index**: O(n) bottom-up tree construction
 
-  - Builds fully-packed leaf nodes (order-1 keys per node)
+  - Spreads the keys evenly across the leaf nodes (at most order-1 keys per node), so the leaves
+    of a batch much larger than one leaf are almost full
   - Then constructs internal layers
   - \~10-20x faster than incremental insertion
-  - Better space utilization: 75-90% full nodes vs ~50% from splits
 
 - **Existing data**: Appends to rightmost node
 
@@ -73,11 +73,15 @@ grove.insert_data("chr1", data, gst::bulk);
 
 **Performance Comparison (1M intervals, empty index):**
 
-| Method                 | Time          | Node Utilization   |
-| ---------------------- | ------------- | ------------------ |
-| Incremental (unsorted) | 10-20 seconds | ~50% (from splits) |
-| Sorted insertion       | 2-5 seconds   | ~50% (from splits) |
-| Bulk insertion         | 0.5-1 second  | 75-90% (packed)    |
+| Method                 | Time          | Leaf fill                                   |
+| ---------------------- | ------------- | ------------------------------------------- |
+| Incremental (unsorted) | 10-20 seconds | Partly full (a full leaf splits in half)    |
+| Sorted insertion       | 2-5 seconds   | Almost full (a full leaf stays full)        |
+| Bulk insertion         | 0.5-1 second  | Almost full (keys spread evenly)            |
+
+Sorted and bulk insertion both leave the leaves almost full, so the two give a tree of about the
+same size. Unsorted insertion splits a full leaf into two halves, so its leaves are partly full
+and the tree is larger.
 
 **When to Use Bulk Insertion:**
 
@@ -142,7 +146,8 @@ auto* key = grove.insert_data("chr1", interval, data);
 When using graph overlays, consider:
 
 - Edges are stored separately from the tree structure
-- Each edge stores a pointer to target key
+- Each edge stores a pointer to its source key, a pointer to its target key and the edge metadata
+  (if any), and is listed under both keys
 - Memory usage: O(E) where E is number of edges
 
 ```cpp
@@ -223,10 +228,10 @@ Example benchmark for insertion:
 void benchmark_insertion() {
     gst::grove<gdt::interval, std::string> grove(100);
 
-    const int N = 1000000;
+    const size_t N = 1000000;  // size_t: interval{...} does not accept an int expression
     auto start = std::chrono::high_resolution_clock::now();
 
-    for (int i = 0; i < N; ++i) {
+    for (size_t i = 0; i < N; ++i) {
         grove.insert_data(
             "chr1",
             gdt::interval{i * 100, i * 100 + 50},

@@ -184,7 +184,9 @@ recompression. Only BGZF supports the random-access seeks that {doc}`region_acce
 
 A separate detector recognises a file's format and compression from its extension and
 {term}`magic bytes <magic>`. It also *recognises* BZIP2, XZ, ZSTD and LZ4, but the readers cannot
-open those — decompress first.
+open those — decompress first. The file must exist: the detector opens it to read the first bytes,
+and a file that it cannot open is an error (`std::runtime_error` in C++, `RuntimeError` in Python,
+`Failed to open file: …`).
 
 :::::{tab-set}
 
@@ -226,8 +228,16 @@ print(ftype, comp)                              # Filetype.BED CompressionType.G
 
 ## Errors and malformed records
 
-By default a reader fails loudly: an unopenable file, or a malformed **first** record, fails at
-construction; a malformed later record fails during iteration. Messages name the offending line.
+By default a reader fails loudly: a file that it cannot open fails at construction, and a
+malformed record fails during iteration, with a message that names the line. A loop that ends
+without an error has reached the end of the file.
+
+The BED and GFF readers also check the **first** line at construction: its column count and its
+coordinates. That message names the file, not the line. Other faults of the first line, for
+example a bad score, fail during iteration. With a {doc}`region <region_access>` there is no check
+at construction, so a malformed first record of the region fails during iteration too. The BAM,
+VCF and FASTA readers read no record at construction.
+
 The BED and GFF readers can instead **skip** malformed records.
 
 :::::{tab-set}
@@ -262,6 +272,11 @@ start of every read attempt and keeps reading until a record parses, so by the t
 runs the message is empty again. To find out what a file contains that would be skipped, read it
 once without the flag. `get_error_message()` is useful after a *caught* exception — a mid-stream
 BGZF/tabix I/O error records its message before propagating.
+
+`get_current_line()` gives the 1-based position that the reader has read up to: the line number in
+the file for BED and GFF (comment lines and blank lines count), and the record number for BAM and
+VCF (records that a filter drops count). It is 0 before the first read. Use it for error messages
+and progress, not to count the records that the loop received.
 
 `bam_reader` and `fasta_reader` have no lenient mode; they throw on I/O errors and on truncated
 records (auxiliary data — the optional tags at the end of a record — in BAM, quality strings in

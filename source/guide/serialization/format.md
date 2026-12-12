@@ -33,7 +33,7 @@ The stream is laid out as:
    all its keys and payloads first, then the id of the next leaf. After that it holds the edge lists
    of every key, key by key: the **outgoing** list and then the **incoming** list (other endpoint as
    `(block_id, slot)`, plus metadata when `edge_data_type != void`). An internal node block holds
-   its keys and the number of children, and no edge lists
+   its keys, the number of children and the block id of each child, and no edge lists
 3. External-key blocks. Each block holds a key count, then all its keys and payloads, then the
    outgoing and incoming edge lists of every key, in the same form as in a leaf block
 
@@ -98,11 +98,12 @@ Both C++ readers check the structure of a file and throw `std::runtime_error` wh
 was forged (genogrove 0.27.1 and later; in Python a `RuntimeError`, from pygenogrove 0.10.1). A
 valid file never meets these limits:
 
-- A tree may be at most **128 levels** deep (`tree is too deep`). A real tree is about log2(keys)
-  levels deep.
+- A tree may have at most **128 levels below its root** (`tree is too deep`). A real tree is about
+  log2(keys) levels deep.
 - An internal node block must hold at least one key (`internal node has no keys`).
 - The `next` link of a leaf must point to the leaf to its right, each block must have exactly one
-  parent, and the trees must be stored one after the other from the first block.
+  parent, and the trees must be stored one after the other from the first block (a view checks the
+  last rule from genogrove 0.28.0).
 - A block length and the counts in the header must fit in the file.
 
 A key with bad values is a different error: the key type rejects it while it is decoded, for
@@ -112,6 +113,12 @@ example `std::invalid_argument` from an `interval` whose start is after its end.
 `grove::deserialize` checks the whole file while it loads. A view checks the header when it opens
 the file and each block when a query first reaches it, so a query that succeeds shows only that
 the blocks it read are good, not the whole file; see {doc}`partial reading <partial_reading>`.
+
+A view makes the exact check of a `next` link only when a query follows that link. A query on
+`numeric` or `kmer` keys follows it. A query on `interval` or `genomic_coordinate` keys does not
+(genogrove 0.28.0 and later): for these keys a view checks only that the link points to a later
+block, and it can miss a wrong child link inside a block. `grove::deserialize` rejects both
+faults, so use it when you must know that a whole file is good.
 
 ## Format versions and compatibility
 

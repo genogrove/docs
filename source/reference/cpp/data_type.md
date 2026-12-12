@@ -13,6 +13,16 @@ The `key_type_base` concept defines the requirements for custom key types used w
 
 All built-in key types (`interval`, `genomic_coordinate`, `numeric`, `kmer`) satisfy this concept.
 
+A key type that has a start and an end needs three more members, which the concept does not check:
+`static constexpr bool is_interval = true;`, `get_start()` and `get_end()`. The grove uses the
+marker to select the search for range keys. Without it, `intersect()` and `flanking()` use the
+search for point keys and return wrong results for a range key. See
+{doc}`/guide/grove/custom_key_types`.
+
+```{eval-rst}
+.. doxygenconcept:: genogrove::data_type::key_type_base
+```
+
 `std::hash` is **not** part of `key_type_base`. It is required only by the `registry_value` concept
 (see [registry](#registry)) and by `std::unordered_set` / `std::unordered_map`. `genomic_coordinate`,
 `numeric` and `kmer` ship `std::hash` specializations in their own headers, each mixing exactly the
@@ -83,7 +93,27 @@ without a user-side hash. `interval` has no `std::hash` specialization.
    :undoc-members:
 ```
 
+### registry_value
+
+`registry_value` is the rule for the key type of a `registry`: the type can be compared with `==` and has a `std::hash`.
+
+```{eval-rst}
+.. doxygenconcept:: genogrove::data_type::registry_value
+```
+
 ## Serialization Utilities
+
+### has_serialize and has_deserialize
+
+These two concepts decide how `serializer<T>` writes and reads a type. A type with a `serialize(std::ostream&) const` member and a static `deserialize(std::istream&)` uses those functions. Each other type uses `serialization_traits<T>`.
+
+```{eval-rst}
+.. doxygenconcept:: genogrove::data_type::has_serialize
+```
+
+```{eval-rst}
+.. doxygenconcept:: genogrove::data_type::has_deserialize
+```
 
 ### serialization_traits
 

@@ -62,9 +62,19 @@ The `genogrove::io` namespace contains file readers and parsers for genomic file
    :undoc-members:
 ```
 
+### file_reader_base
+
+`file_reader_base` holds the calls that do not depend on the record type: `has_next()`, `get_error_message()` and `get_current_line()`. Its entry says what `get_current_line()` counts for each reader.
+
+```{eval-rst}
+.. doxygenclass:: genogrove::io::file_reader_base
+   :members:
+   :undoc-members:
+```
+
 ### file_reader_iterator
 
-This type lets a `for` loop run over a reader. You rarely write its name. After the loop, call `get_error_message()` on the reader. It shows whether the loop ended at the end of the file or at an error.
+This type lets a `for` loop run over a reader. You rarely write its name. A loop that ends without an exception has reached the end of the file. A reader throws `std::runtime_error` for an error; call `get_error_message()` on the reader in the `catch` block to read the message.
 
 ```{eval-rst}
 .. doxygenclass:: genogrove::io::file_reader_iterator
@@ -247,7 +257,15 @@ more values. See {doc}`the GFF guide </guide/io/gff>` for examples.
    :undoc-members:
 ```
 
+### cigar_string
+
+```{eval-rst}
+.. doxygentypedef:: genogrove::io::cigar_string
+```
+
 ### mate_info
+
+`chrom` is never empty: it is `"="` when the mate is on the same reference as the read, the reference name when the mate is on another reference, and `"*"` when the mate has no reference.
 
 ```{eval-rst}
 .. doxygenstruct:: genogrove::io::mate_info
@@ -263,6 +281,18 @@ more values. See {doc}`the GFF guide </guide/io/gff>` for examples.
    :undoc-members:
 ```
 
+### sam_tag_value
+
+```{eval-rst}
+.. doxygentypedef:: genogrove::io::sam_tag_value
+```
+
+### sam_tags
+
+```{eval-rst}
+.. doxygentypedef:: genogrove::io::sam_tags
+```
+
 ## VCF Support Types
 
 ### vcf_info_value
@@ -275,6 +305,12 @@ more values. See {doc}`the GFF guide </guide/io/gff>` for examples.
 
 ```{eval-rst}
 .. doxygentypedef:: genogrove::io::vcf_format_value
+```
+
+### vcf_info
+
+```{eval-rst}
+.. doxygentypedef:: genogrove::io::vcf_info
 ```
 
 ## .gg Format Types
