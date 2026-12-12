@@ -38,6 +38,11 @@ Results are in edge-insertion order; a parallel edge yields a repeated entry. Th
 {term}`pointers <pointer>` are ordinary {term}`key handles <key>`. Available on every grove,
 whatever its edge type.
 
+One exception to the order: on a grove that was loaded with `deserialize()`, a later `compact()`
+can change the order of the **incoming** results (`get_in_neighbors` and the other `get_in_*`
+methods). The outgoing order does not change. See
+[genogrove#735](https://github.com/genogrove/genogrove/issues/735).
+
 ::::
 
 ::::{tab-item} {{ py_tab }}
@@ -66,6 +71,11 @@ g.has_edge(enh1, gene)          # True
 C++ stores the value itself; the Python example stores a dict that labels the value (a bare JSON number or string works as well). Results are in edge-insertion order; a parallel edge yields a repeated entry. The returned `Key`
 objects are ordinary {term}`key handles <key>`. Available on every grove, including `BedGrove` /
 `GffGrove`.
+
+One exception to the order: on a grove that was loaded with `deserialize()`, a later `compact()`
+can change the order of the **incoming** results (`get_in_neighbors` and the other `get_in_*`
+methods). The outgoing order does not change. See
+[genogrove#735](https://github.com/genogrove/genogrove/issues/735).
 
 ::::
 

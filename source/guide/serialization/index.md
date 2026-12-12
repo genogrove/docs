@@ -83,9 +83,9 @@ void persist(const gst::grove<gdt::interval, std::string>& g, std::ostream& os) 
 **Reading a Python `.gg` from C++.** A file written by {term}`pygenogrove`'s universal `Grove`
 stores each payload and each edge's metadata as JSON text. To read it, use
 `grove<genomic_coordinate, std::string, std::string>`: the key type, then the payload type (JSON
-text), then the edge type (JSON text). If the file has **no edges at all**, you can use the shorter
-`grove<genomic_coordinate, std::string>`. With edges, you must use the three-type form, because
-every edge writes metadata (JSON `null` for an unlabelled one) and the short form cannot skip it. The
+text), then the edge type (JSON text). Use the three-type form also for a file that has **no edges
+at all**: the stream records that the Python `Grove` has an edge type, and the shorter
+`grove<genomic_coordinate, std::string>` fails the type check with a `std::runtime_error`. The
 typed `BedGrove` / `GffGrove` files are read with `grove<genomic_coordinate, bed_entry>` /
 `grove<genomic_coordinate, gff_entry>`.
 
@@ -280,9 +280,30 @@ shares), **replacing** its contents; see {doc}`/guide/data_types/registry` for i
 payload type, and each has its own file. pygenogrove has exactly one: `Registry`, with string keys
 and JSON payloads. There is one registry file per Python process, whatever it is used for. A
 `Registry` file is **not** the same as the registry file of the C++ tab, because the C++ registry in
-that tab has no payload column. A C++ program reads a Python `Registry` file with
-`registry<std::string, void, std::string>` (string keys, string payloads) and parses the JSON text
-itself.
+that tab has no payload column. A Python `Registry` file holds `(key, payload)` pairs, and each
+payload is JSON text. A C++ program reads it with a payload type that is **not** `std::string`:
+`registry<std::string, void, std::string>` is the same registry as `registry<std::string>`, which
+expects a file without a payload column, so it reads the file wrongly and gives no error. A small
+payload type that holds the JSON text is sufficient; the program then parses the text itself:
+
+```cpp
+// One JSON payload of a Python Registry, kept as text
+struct json_text {
+    std::string json;
+    void serialize(std::ostream& os) const {
+        gdt::serialization_traits<std::string>::serialize(os, json);
+    }
+    static json_text deserialize(std::istream& is) {
+        return {gdt::serialization_traits<std::string>::deserialize(is)};
+    }
+};
+
+std::ifstream in("names.reg", std::ios::binary);
+auto& reg = gdt::registry<std::string, void, json_text>::deserialize(in);
+if (auto id = reg.find("SampleA_liver")) {
+    std::cout << reg.get(*id).json << "\n";   // the JSON text of that key
+}
+```
 
 ::::
 

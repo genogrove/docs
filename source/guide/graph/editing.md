@@ -179,6 +179,11 @@ if (second != ov.edge_end()) {
 The iterator stays valid until that specific edge is erased; removing other edges does not
 invalidate it.
 
+Both functions are non-const, and the iterator gives write access to the edge (`source`, `target`
+and `metadata`). They therefore need a non-const grove: `graph()` on a `const` grove returns a
+const overlay, on which the two functions do not compile. With a `const` grove, read the edges
+with `get_edge_list(source)` and select one by its position.
+
 Take the overlay by reference, as `auto& ov` above. A `graph_overlay` **cannot be copied**
 (genogrove 0.27.1 and later; `auto ov = g.graph();` does not compile), because a copy would share
 its edge state with the original. It can be moved, and a move keeps all edges.

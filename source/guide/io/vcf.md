@@ -6,9 +6,14 @@ alternative bases), `QUAL` (confidence), `FILTER` (`PASS` or the reason a call f
 (extra facts about the site). Optional per-sample columns (`FORMAT` and one column per sample) hold
 each sample's genotype, such as `0/1`. A SNP is a change of one base. One reader handles plain VCF, block-compressed (`bgzip`) VCF
 and binary BCF, and tells them apart itself. Coordinates are **0-based half-open**:
-`start = POS - 1` and `end = start + len(REF)`, so a SNP spans one base. `to_interval()` and
+`start = POS - 1` and `end = start +` the number of reference bases that the record covers. For an
+ordinary record this number is `len(REF)`, so a SNP spans one base. For a record with an `END`
+value in INFO (a gVCF block such as `<NON_REF>`, or a structural variant such as `<DEL>`) `end`
+is that `END` position, and for a symbolic allele with `SVLEN` the number is the SV length plus
+one; these are the spans that htslib reports. `to_interval()` and
 `to_coordinate()` subtract 1 from `end` to give a {term}`grove` {term}`key` — the same rule as BED
-and BAM, not the GFF one (see {doc}`index`).
+and BAM, not the GFF one (see {doc}`index`). The key of a block or a structural variant therefore
+covers the full block or variant, not only its first base.
 
 The snippets read `calls.vcf.gz`; substitute any VCF or BCF file. If you have none, save these lines
 (the columns are tab-separated) as `calls.vcf` and use that name:
@@ -122,13 +127,13 @@ locus of an indexed file — see {doc}`region_access`.
 | Field | Type |
 |---|---|
 | `chrom` | `std::string` |
-| `start`, `end` | `size_t` (unsigned integer), 0-based half-open (`POS - 1`, `start + len(REF)`) |
+| `start`, `end` | `size_t` (unsigned integer), 0-based half-open: `POS - 1`, and `start + len(REF)` for an ordinary record (the `END` position, or the `SVLEN` span, for a block or a symbolic allele; see the top of the page) |
 | `id` | `std::string`, empty for `.` |
 | `ref` | `std::string` |
 | `alt` | `std::vector<std::string>` (a list); empty for `ALT=.`; symbolic alleles (`<*>`, `<NON_REF>`, `*`) kept verbatim |
 | `qual`, `qual_missing` | `float`, and `true` when QUAL is `.` |
 | `filter` | `std::vector<std::string>`; `{"PASS"}` when passed, empty for `.` |
-| `info` | `vcf_info` = `std::unordered_map<std::string, vcf_info_value>` (INFO key → value); the value is a `std::variant<bool, std::vector<int32_t>, std::vector<float>, std::string>`, i.e. one of Flag, Integer, Float, String — numeric fields are always lists, even for a single value (`DP=12` holds the list `{12}`) |
+| `info` | `vcf_info` = `std::unordered_map<std::string, vcf_info_value>` (INFO key → value); the value is a `std::variant<bool, std::vector<int32_t>, std::vector<float>, std::string>`, i.e. one of Flag, Integer, Float, String — numeric fields are always lists, even for a single value (`DP=12` holds the list `{12}`). A missing number (`.`) stays in the list as htslib's marker: `INT32_MIN` (`bcf_int32_missing`) in an Integer list, a NaN in a Float list (test it with `std::isnan`). A String field with more than one value is one string with the commas (`NM=a,b` holds `"a,b"`) |
 | `format` | `std::vector<std::string>` FORMAT keys in column order |
 | `samples` | `std::vector<sample_genotype>`, parallel to `get_sample_names()` |
 
@@ -173,13 +178,13 @@ if (it != v.info.end()) {
 | Attribute | Type |
 |---|---|
 | `chrom` | `str` |
-| `start`, `end` | `int`, 0-based half-open (`POS - 1`, `start + len(REF)`) |
+| `start`, `end` | `int`, 0-based half-open: `POS - 1`, and `start + len(REF)` for an ordinary record (the `END` position, or the `SVLEN` span, for a block or a symbolic allele; see the top of the page) |
 | `id` | `str`, empty for `.` |
 | `ref` | `str` |
 | `alt` | `list[str]`; empty for `ALT=.`; symbolic alleles (`<*>`, `<NON_REF>`, `*`) kept verbatim |
 | `qual`, `qual_missing` | `float`, and `True` when QUAL is `.` |
 | `filter` | `list[str]`; `["PASS"]` when passed, empty for `.` |
-| `info` | `dict`; `bool` for Flag, `list[int]` / `list[float]` (always lists, even for a single value), `str` |
+| `info` | `dict`; `bool` for Flag, `list[int]` / `list[float]` (always lists, even for a single value), `str`. A missing number (`.`) stays in the list as htslib's marker: `-2147483648` in an integer list, a NaN in a float list (test it with `math.isnan`). A String field with more than one value is one `str` with the commas (`NM=a,b` holds `"a,b"`) |
 | `format` | `list[str]` FORMAT keys in column order |
 | `samples` | `list[SampleGenotype]`, parallel to `get_sample_names()` |
 
@@ -229,6 +234,8 @@ index, `-1` = missing), `phased` (`|` separator), `has_gt`, `fields`
 `vcf_format_value` is a `std::variant<std::vector<int32_t>, std::vector<float>, std::string>`,
 i.e. one of an integer list, a float list or a string). Numeric fields can have a different
 number of values per sample; htslib pads them to equal length, and the reader removes that padding.
+The `-1` marker is for GT only: a missing number (`.`) in another FORMAT field is `INT32_MIN` in an
+integer list and a NaN in a float list, as in `info`.
 
 Methods:
 
@@ -247,6 +254,8 @@ Methods:
 `phased`, `has_gt`, `fields` (`dict` of the other FORMAT keys; each value is a `list[int]`,
 `list[float]` or `str`). Ragged numeric fields (a different number of values per sample) are
 trimmed of the padding htslib adds to make them equal length.
+The `-1` marker is for GT only: a missing number (`.`) in another FORMAT field is `-2147483648` in
+an integer list and a NaN in a float list, as in `info`.
 
 Methods:
 

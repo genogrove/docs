@@ -135,7 +135,8 @@ result can be fed straight into graph operations, removal, or {term}`payload` ed
 ::::{tab-item} {{ cpp_tab }}
 :sync: cpp
 
-`intersect` returns a `gdt::query_result<key_type, data_type>`. Its `get_keys()` returns
+`intersect` returns a `gdt::query_result<key_type, data_type>`. Its `get_query()` returns the query
+that you passed (a `const key_type&`). Its `get_keys()` returns
 `const std::vector<gdt::key<key_type, data_type>*>&`, a read-only reference to a vector of
 {term}`pointers <pointer>` to keys owned by the grove, in tree order within each index (when you
 search all indices with `intersect(query)`, the order between indices is not defined). Because the pointers

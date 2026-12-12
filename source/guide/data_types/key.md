@@ -89,6 +89,9 @@ payload comes back as a decoded copy instead; see the Python tab.)
 
 Methods:
 
+- constructors — `key(value, data)` for a key with a payload and `key(value)` for a key without
+  one. `key(value)` on a key **with** a payload type gives it a default-constructed payload, and
+  `key()` default-constructs the value and the payload; these two need default-constructible types
 - `get_value()` — `const key_type&`
 - `set_value(v)` — replace the value. **Never call this on a key a grove holds**: the tree is
   ordered by the value (see {doc}`index`)

@@ -20,6 +20,19 @@ The `genogrove::structure` namespace contains core data structures for genomic d
    :undoc-members:
 ```
 
+### sorted and bulk
+
+The two constants that a call to `insert_data` passes to select the sorted or the bulk insertion:
+`gst::sorted` is a `sorted_t` and `gst::bulk` is a `bulk_t`.
+
+```{eval-rst}
+.. doxygenvariable:: genogrove::structure::sorted
+```
+
+```{eval-rst}
+.. doxygenvariable:: genogrove::structure::bulk
+```
+
 ## string_hash
 
 ```{eval-rst}
@@ -46,6 +59,18 @@ grove is empty, and a move assignment releases the trees that the destination he
 .. doxygenclass:: genogrove::structure::grove
    :members:
    :undoc-members:
+```
+
+### flanking_predicate
+
+The concept that constrains the predicate of `grove::flanking(query, index, is_compatible)` and of
+`grove_view::flanking`: a function that takes two key values (the candidate and then the query, as
+`const key_type&`) and returns `bool`. It is declared in the `detail` namespace; you do not name
+it in your code, but the compiler names it when a predicate does not fit. See
+{doc}`the querying guide </guide/grove/querying>`.
+
+```{eval-rst}
+.. doxygenconcept:: genogrove::structure::detail::flanking_predicate
 ```
 
 ## grove_view

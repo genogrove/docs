@@ -2,9 +2,9 @@
 
 Loading a {term}`.gg file` with {term}`deserialize` reads the whole file into memory. For a large
 index that you only want to query a few times, that is wasteful. A **{term}`view`** opens the file,
-reads only the small directory at its start, and then pages in just the blocks a query walks — the
-path down the {term}`tree <B+ tree>` plus the leaves that overlap — caching them for the view's
-lifetime. The result of a query is the same as from the fully loaded {term}`grove`.
+reads only the small directory at its start and the length of each block, and then pages in just
+the blocks a query walks — the path down the {term}`tree <B+ tree>` plus the leaves that overlap —
+caching them for the view's lifetime. The result of a query is the same as from the fully loaded {term}`grove`.
 
 A view is **read-only**: it has no insert and no serialize. It complements, rather than replaces,
 the {term}`eager` grove, which remains the builder and the load-it-all reader. The {term}`CLI`'s
@@ -73,7 +73,8 @@ indexes with the same name, or a block whose length runs past the end of the fil
 result of `open()` to a variable, as above, and keep using that variable. You cannot copy or move a
 view.
 
-`open` reads only the directory, so it cannot find damage inside a block. The view checks each
+`open` reads the directory and the length in front of each block, but not the blocks themselves.
+Its cost therefore grows with the number of blocks, and it cannot find damage inside a block. The view checks each
 block when a query first reaches it. **A query on a damaged file can therefore throw
 `std::runtime_error` too**, although `open` succeeded; {doc}`format` lists the checks.
 
@@ -122,6 +123,11 @@ same results as on the eager grove — they share the query engine. The differen
 gets read: `intersect` pages in the descent path plus the overlapping leaves; `flanking` may page
 in more blocks, because it can branch into both sides of the query. A flanking predicate (see
 below) can increase this number.
+
+The **first** query on an index reads some more blocks: the right edge of the tree of that index
+and of the tree stored before it. The view uses them to check that the trees are stored one after
+the other (genogrove 0.28.0 and later; in Python from pygenogrove 0.11.0). This is done one time
+for each tree, so later queries on the same index read only their own path and leaves.
 
 :::::{tab-set}
 
@@ -302,8 +308,12 @@ view.get_order();           // B+ tree order the file was built with
 view.get_index_names();     // std::vector<std::string>, unspecified order
 view.blocks_loaded();       // blocks paged in so far
 view.block_count();         // total blocks in the file
-assert(view.blocks_loaded() < view.block_count());   // the query was partial
+assert(view.blocks_loaded() <= view.block_count());  // never more than the file holds
 ```
+
+The example file `grove.gg` has only one block, so both numbers are 1 after the query. On a file
+with many blocks, `blocks_loaded()` stays much smaller than `block_count()` after a query: that is
+the proof of a partial read.
 
 `get_order()` is the tree {term}`order` the grove was built with (the `100` in `grove(100)`).
 `get_index_names()` reads nothing beyond the directory already loaded at `open()`. Unlike
@@ -320,8 +330,12 @@ view.get_order()            # B+ tree order the file was built with
 view.get_index_names()      # list[str], unspecified order
 view.blocks_loaded()        # blocks paged in so far
 view.block_count()          # total blocks in the file (0 for an empty grove)
-assert view.blocks_loaded() < view.block_count()     # the query was partial
+assert view.blocks_loaded() <= view.block_count()    # never more than the file holds
 ```
+
+The example file `grove.gg` has only one block, so both numbers are 1 after the query. On a file
+with many blocks, `blocks_loaded()` stays much smaller than `block_count()` after a query: that is
+the proof of a partial read.
 
 `get_order()` is the tree {term}`order` the grove was built with (the `100` in `Grove(100)`).
 `get_index_names()` reads nothing beyond the directory already loaded at `open()`. Already covered: to list
