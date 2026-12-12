@@ -26,6 +26,7 @@ A C++ *concept* is a compile-time checklist of operations a type must provide; t
 #include <genogrove/data_type/key_type_base.hpp>
 #include <genogrove/structure/grove/grove.hpp>
 #include <algorithm>
+#include <iostream>
 #include <string>
 
 namespace gdt = genogrove::data_type;
@@ -70,10 +71,12 @@ int main() {
     my_grove.insert_data("chr1", CustomInterval{150, 400, 2}, "gene2");
 
     auto hits = my_grove.intersect(CustomInterval{180, 190, 0}, "chr1");
-    // hits.get_keys().size() == 2
+    std::cout << hits.get_keys().size() << " keys overlap\n";   // 2 keys overlap
     return 0;
 }
 ```
+
+To compile the example, see {doc}`/guide/installation`.
 
 `grove` and `node` constrain their first {term}`template` parameter with the concept directly
 (`template <gdt::key_type_base key_type, ...>`), so a type missing one of the six operations fails

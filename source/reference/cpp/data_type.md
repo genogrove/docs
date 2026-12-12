@@ -105,7 +105,7 @@ without a user-side hash. `interval` has no `std::hash` specialization.
 
 ### has_serialize and has_deserialize
 
-These two concepts decide how `serializer<T>` writes and reads a type. A type with a `serialize(std::ostream&) const` member and a static `deserialize(std::istream&)` uses those functions. Each other type uses `serialization_traits<T>`.
+These two concepts decide how `serializer<T>` writes and reads a type. A type with a `serialize(std::ostream&) const` member and a static `deserialize(std::istream&)` uses those functions. Each other type uses `serialization_traits<T>`. `serializer<T>` selects its write function and its read function separately, so give a type the two functions or none: a type with only `serialize` writes with its own function and reads with `serialization_traits<T>`.
 
 ```{eval-rst}
 .. doxygenconcept:: genogrove::data_type::has_serialize

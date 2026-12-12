@@ -60,7 +60,8 @@ The stream is laid out as:
    all its keys and payloads first, then the id of the next leaf. After that it holds the edge lists
    of every key, key by key: the **outgoing** list and then the **incoming** list (other endpoint as
    `(block_id, slot)`, plus metadata on the edge-carrying `Grove` / `NumericGrove` / `KmerGrove`).
-   An internal node block holds its keys and the number of children, and no edge lists
+   An internal node block holds its keys, the number of children and the block id of each child,
+   and no edge lists
 3. External-key blocks. Each block holds a key count, then all its keys and payloads, then the
    outgoing and incoming edge lists of every key, in the same form as in a leaf block
 
@@ -114,11 +115,17 @@ example `std::invalid_argument` from an `interval` whose start is after its end.
 the file and each block when a query first reaches it, so a query that succeeds shows only that
 the blocks it read are good, not the whole file; see {doc}`partial reading <partial_reading>`.
 
-A view makes the exact check of a `next` link only when a query follows that link. A query on
-`numeric` or `kmer` keys follows it. A query on `interval` or `genomic_coordinate` keys does not
-(genogrove 0.28.0 and later): for these keys a view checks only that the link points to a later
-block, and it can miss a wrong child link inside a block. `grove::deserialize` rejects both
-faults, so use it when you must know that a whole file is good.
+A {term}`view` on `interval` or `genomic_coordinate` keys can miss two faults that
+`grove::deserialize` rejects: a `next` link that points to the wrong later leaf, and a wrong child
+link inside a block. The cause is that a view makes the exact check of a `next` link only when a
+query reads that link. A full `intersect` on `numeric` or `kmer` keys reads it. A query on
+`interval` or `genomic_coordinate` keys does not (genogrove 0.28.0 and later; in Python from
+pygenogrove 0.11.0), and `overlaps_any` and `flanking` can finish before they reach it on any key
+type. For a link that it does not read, a view checks only that the link points to a later block.
+
+`grove::deserialize` reads every block and rejects a child id that is not valid, a block with two
+parents, a tree that is too deep, and a `next` link that does not point to the leaf to the right.
+It does not check that the keys of an internal block agree with the keys of its children.
 
 ## Format versions and compatibility
 

@@ -209,12 +209,18 @@ request. You do not need it to use the library, and a default build gets no extr
 **htslib not found**
 
 CMake finds htslib through `pkg-config` only, so `pkg-config` must find the file `htslib.pc`.
-If htslib is in a directory that `pkg-config` does not search, give the directory that holds
-`htslib.pc`:
+`htslib.pc` is a text file that htslib installs, usually in `<prefix>/lib/pkgconfig`, where
+`<prefix>` is the directory htslib was installed to. If htslib is in a directory that `pkg-config`
+does not search, give the directory that holds `htslib.pc`:
 
 ```bash
-# Check what pkg-config finds
+# Check what pkg-config finds: a version number such as 1.21 means htslib is found;
+# "Package htslib was not found in the pkg-config search path" means it is not
 pkg-config --modversion htslib
+
+# Find the htslib prefix (Homebrew; for another install, search for the file)
+brew --prefix htslib
+find / -name htslib.pc 2>/dev/null
 
 # Give the directory of htslib.pc
 PKG_CONFIG_PATH=/path/to/htslib/lib/pkgconfig cmake -S . -B build

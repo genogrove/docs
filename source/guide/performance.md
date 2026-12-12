@@ -222,13 +222,19 @@ for (auto* key : keys) {
 Example benchmark for insertion:
 
 ```cpp
+#include <genogrove/structure/grove/grove.hpp>
+#include <genogrove/data_type/interval.hpp>
 #include <chrono>
 #include <iostream>
+#include <string>
+
+namespace gdt = genogrove::data_type;
+namespace gst = genogrove::structure;
 
 void benchmark_insertion() {
     gst::grove<gdt::interval, std::string> grove(100);
 
-    const size_t N = 1000000;  // size_t: interval{...} does not accept an int expression
+    const size_t N = 1000000;  // size_t: an int value does not convert to size_t inside {...}
     auto start = std::chrono::high_resolution_clock::now();
 
     for (size_t i = 0; i < N; ++i) {
@@ -249,6 +255,11 @@ void benchmark_insertion() {
               << duration.count() << " ms\n";
     std::cout << "Rate: " << (N / (duration.count() / 1000.0))
               << " insertions/second\n";
+}
+
+int main() {
+    benchmark_insertion();
+    return 0;
 }
 ```
 

@@ -125,12 +125,15 @@ The reader checks the optional columns and rejects a line that breaks one of the
 
 - **Score** (column 5): an integer from 0 to 1000. A decimal score, or a larger score such as the
   ones in some narrowPeak files, is an error (`Invalid score format`, `Invalid score (must be
-  0-1000)`).
-- **Strand** (column 6): exactly one of `+`, `-` and `.`.
-- **Thickness** (columns 7 and 8): `thickStart` is not after `thickEnd`, and both lie inside the
-  record.
-- **Color** (column 9): `R,G,B` with each value from 0 to 255, or a single `0`. A single `0` means
-  "no color": the field is absent in the record, as if the line did not have it.
+  0-1000)`). To read such a file, first set column 5 to an integer from 0 to 1000, or use
+  `skip_invalid_lines` to drop those lines.
+- **Strand** (column 6): exactly one of `+`, `-` and `.` (`Invalid strand`).
+- **Thickness** (columns 7 and 8, `thickStart` and `thickEnd` in the BED format; the `thickness`
+  field of the record below holds both): `thickStart` is not after `thickEnd`, and both lie inside
+  the record (`Invalid thickness`).
+- **Color** (column 9): `R,G,B` with each value from 0 to 255, or a single `0` (`Invalid RGB
+  format`, `Invalid RGB values (must be 0-255)`). A single `0` means "no color": the field is
+  absent in the record, as if the line did not have it.
 - **Column groups**: columns 7 to 9 come together, and columns 10 to 12 come together. A line that
   stops inside a group is an error (`Incomplete BED9 fields`, `Incomplete BED12 fields`). A line
   with 3, 4, 5, 6, 9 or 12 columns is always complete.

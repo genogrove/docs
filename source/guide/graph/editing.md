@@ -65,11 +65,13 @@ With parallel edges, `remove_edge` removes the first matching `source → target
 
 Each of these returns the number of edges removed. Removing by endpoint only has to look at the
 edges touching that key, not at the whole graph; `remove_edges_if` has to look at every edge.
-Deleting an edge then updates two lists: the list of the key itself and the list kept for its
-*other* endpoint. Each deletion therefore costs extra in proportion to how many edges each of the
-two keys has. Removing all edges of a key with d edges takes time that grows with d × d, also when
-each of its neighbours has few edges. Clearing a hub, or removing most edges of a large graph with
-`remove_edges_if`, therefore takes noticeably longer than the candidate scan alone.
+Deleting an edge then updates two lists: the list of the key that you clear and the list of the
+key at the other end of the edge. Each deletion therefore costs extra in proportion to how many
+edges each of the two keys has. Removing all edges of a key with d edges takes time that grows
+with d × d, also when each of its neighbours has few edges: for a key with 1,000 edges that is
+about 1,000,000 steps. Clearing a hub (a key with very many edges), or removing most edges of a
+large graph with `remove_edges_if`, therefore takes noticeably longer than the candidate scan
+alone.
 
 :::::{tab-set}
 

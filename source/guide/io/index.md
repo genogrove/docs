@@ -228,12 +228,15 @@ print(ftype, comp)                              # Filetype.BED CompressionType.G
 
 ## Errors and malformed records
 
-By default a reader fails loudly: a file that it cannot open fails at construction, and a
-malformed record fails during iteration, with a message that names the line. A loop that ends
-without an error has reached the end of the file.
+By default a reader fails loudly: a file that it cannot open fails at construction (when the
+reader is created), and a malformed record fails during iteration, with a message that names the
+line or the record. A loop that ends without an error has usually reached the end of the file. The
+exception is a compressed file that is cut off or damaged: the loop can end early there, with no
+error.
 
 The BED and GFF readers also check the **first** line at construction: its column count and its
-coordinates. That message names the file, not the line. Other faults of the first line, for
+coordinates. That message names the file, not the line, for example
+`Invalid BED coordinates (start >= end) in data.bed`. Other faults of the first line, for
 example a bad score, fail during iteration. With a {doc}`region <region_access>` there is no check
 at construction, so a malformed first record of the region fails during iteration too. The BAM,
 VCF and FASTA readers read no record at construction.
@@ -270,13 +273,15 @@ defaults. With `skip_invalid_lines` a malformed first line is skipped like any o
 failing construction. Skipped records are **silent**: the reader clears its error message at the
 start of every read attempt and keeps reading until a record parses, so by the time your loop body
 runs the message is empty again. To find out what a file contains that would be skipped, read it
-once without the flag. `get_error_message()` is useful after a *caught* exception — a mid-stream
-BGZF/tabix I/O error records its message before propagating.
+once without the flag. In a `catch` block, use `e.what()` for the message: it is always set.
+`get_error_message()` holds the same text for most failures, but some region errors throw before
+the reader stores a message.
 
 `get_current_line()` gives the 1-based position that the reader has read up to: the line number in
 the file for BED and GFF (comment lines and blank lines count), and the record number for BAM and
-VCF (records that a filter drops count). It is 0 before the first read. Use it for error messages
-and progress, not to count the records that the loop received.
+VCF (records that a filter drops count). With a {doc}`region <region_access>` it is instead the
+number of records read in the region so far, not a line of the file. It is 0 before the first read.
+Use it for error messages and progress, not to count the records that the loop received.
 
 `bam_reader` and `fasta_reader` have no lenient mode; they throw on I/O errors and on truncated
 records (auxiliary data — the optional tags at the end of a record — in BAM, quality strings in
@@ -311,7 +316,14 @@ With `skip_invalid_lines=True` a malformed first record is skipped like any othe
 raising at construction. Skipped records are **silent**: the reader clears its error message at the
 start of every read attempt and keeps reading until a record parses, so `get_error_message()` is
 empty by the time your loop body runs. To find out what would be skipped, read the file once without
-the flag. `get_current_line()` gives the 1-based line of the last record.
+the flag.
+
+`get_current_line()` gives the 1-based position that the reader has read up to: the line number in
+the file for `BedReader` and `GffReader` (comment lines and blank lines count), and the record
+number for `BamReader` and `VcfReader` (records that a filter drops count). With a
+{doc}`region <region_access>` it is instead the number of records read in the region so far, not a
+line of the file. It is 0 before the first read. Use it for error messages and progress, not to
+count the records that the loop received.
 
 `BamReader` and `FastaReader` have no lenient mode; they raise `RuntimeError` on I/O errors and on
 truncated records (auxiliary data — the optional tags at the end of a record — in BAM, quality

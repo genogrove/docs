@@ -10,7 +10,7 @@ Genogrove provides a specialized B+ tree data structure (the **grove**) optimize
 
 - **Flexible Key Types**: Works with any type satisfying the `key_type_base` concept (built-in: `interval`, `genomic_coordinate`, `numeric`, `kmer`)
 - **Multi-Index Organization**: Separate trees per chromosome for efficient queries
-- **Sorted Insertion**: pre-sorted genomic data is appended with no tree search
+- **Sorted Insertion**: pre-sorted genomic data is added at the end, with no search for its place
 - **Graph Overlay**: Link keys within the grove to represent feature relationships
 - **File I/O**: Automatic format detection and compression support (BED, GFF/GTF, BAM/SAM, FASTA/FASTQ)
 - **Modern C++20**: Type-safe, concept-based design

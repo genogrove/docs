@@ -3,9 +3,11 @@
 The BED, GFF and VCF readers can read **only the records overlapping one locus** instead of
 streaming the whole file. Pass a region string in tabix form (`"chrom:start-end"`) and the reader
 seeks through the file's index — a companion file (`.tbi` / `.csi`) that records where each
-chromosome's blocks sit; iteration and record types are unchanged. The errors are the same with one
-difference: the BED and GFF readers do not check the first line at construction, so a malformed
-record always fails during iteration. A per-locus lookup costs in proportion to the records in the region ({term}`O(n)`, where n is the
+chromosome's blocks sit; iteration and record types are unchanged. The errors are the same with two
+differences. The BED and GFF readers do not check the first line at construction, so a malformed
+record always fails during iteration. And `get_current_line()` counts the records read in the
+region, so the number in an error message is a position in the region, not a line of the file. A
+per-locus lookup costs in proportion to the records in the region ({term}`O(n)`, where n is the
 number of those records), not to the size of the file.
 
 ## Index requirement: prepare the file first

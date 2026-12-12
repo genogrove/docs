@@ -20,8 +20,8 @@ The examples on this page write `genogrove` for `./build/bin/genogrove`.
 
 ## Global options
 
-- `-v, --version`: Print the genogrove version (`genogrove <major>.<minor>.<patch>`) and exit 0.
-- `-h, --help`: Print the list of commands and exit 0. After a command (`genogrove isec --help`)
+- `-v, --version`: Print the genogrove version (`genogrove <major>.<minor>.<patch>`) and exit with status 0 (no error).
+- `-h, --help`: Print the list of commands and exit with status 0. After a command (`genogrove isec --help`)
   it prints the options of that command.
 
 ```bash
@@ -166,7 +166,7 @@ For GFF/GTF input `idx` does not store one key per line. It builds a linked mode
 |---|---|
 | `gene`, `transcript`, any other type | one key per line |
 | `exon` | one key per distinct (chromosome, start, end, strand), shared by the transcripts that use it |
-| `CDS`, UTR, start/stop codon | list entries on the transcript record: an attribute named like the type, with the values `start-end` (`CDS`: `start-end:phase`), in file coordinates. A transcript record with no `protein_id` gets the `protein_id` of its first `CDS` line |
+| `CDS`, UTR, start/stop codon | list entries on the transcript record: an attribute named like the type, with the values `start-end` (`CDS`: `start-end:phase`), in file coordinates. A transcript record with no `protein_id` gets the first `protein_id` value on its `CDS` lines |
 
 Every key is in the tree, so `isec` finds genes, transcripts and exons by position. Graph edges
 connect the records (the edge text is fixed):
@@ -239,9 +239,10 @@ Other errors:
 - a transcript whose lines are on different chromosomes or strands;
 - a transcript on another chromosome than its gene;
 - a transcript id that contains a comma (the comma separates the ids on a `next:` edge);
-- a `transcript` line with an attribute named `CDS`, or named like another line type of the
-  transcript, because that name is used for the list of those lines (`transcript '<id>' already
-  has an attribute named '<type>'`);
+- a `transcript` line with an attribute that has the name of a line type that the transcript has
+  (`CDS`, UTR, codon), because that name is used for the list of those lines (`transcript '<id>'
+  already has an attribute named '<type>'`). A `CDS` attribute on a transcript with no `CDS` line
+  is accepted;
 - a line in GFF3 syntax in a GTF file, or the reverse.
 
 **The record of a shared exon** keeps the attributes on which all its lines agree. `transcript_id`
@@ -376,6 +377,7 @@ genogrove isec -q <queryfile> (-t <targetfile> | -i <indexfile>) [OPTIONS]
 
 The query file and the target file can also be given without their flags, in this order:
 `genogrove isec regions.bed genes.gtf` is the same as `genogrove isec -q regions.bed -t genes.gtf`.
+With an index, give only the query file: `genogrove isec regions.bed -i genes.gg`.
 
 **Options:**
 
@@ -383,7 +385,7 @@ The query file and the target file can also be given without their flags, in thi
 - `-t, --targetfile <file>`: Target BED or GFF/GTF file to build the grove from (exactly one of `-t` / `-i` required)
 - `-i, --indexfile <file>`: Prebuilt `.gg` index to search against (exactly one of `-t` / `-i` required)
 - `--in-place`: Query the prebuilt index (`-i`) on disk, reading only the blocks each query touches instead of loading the whole file into memory (requires `-i`)
-- `-o, --outputfile <file>`: Output destination (default: stdout). The name `stdout` always means standard output, so a file cannot have this name. See [Output file](#output-file) for how a file is written
+- `-o, --outputfile <file>`: Output destination (default: stdout). The exact name `stdout` always means standard output; to write a file with this name, give a path such as `./stdout`. See [Output file](#output-file) for how a file is written
 - `-k, --order <int>`: B+ tree order of the tree built from `-t` (default: 64, minimum: 3; not allowed with `-i`)
 - `--hops <N|all>`: Follow the graph edges of the index from each overlapping interval up to `N` hops, or `all` for the whole connected component (default: `0` = off; requires `-i`) — see [Following graph edges](#following-graph-edges)
 - `--direction out|in|both`: Which edges `--hops` follows (default: `both`)
@@ -685,7 +687,8 @@ annotated transcripts.
 genogrove match -q <chains.bed> -i <indexfile> [OPTIONS]
 ```
 
-The query file can also be given without its flag: `genogrove match reads.bed -i genes.gg`.
+The query file can also be given without its flag: `genogrove match reads.bed -i genes.gg` (the
+files of the example below).
 
 **Options:**
 
