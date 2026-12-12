@@ -208,9 +208,16 @@ insert_bulk(index: str, items: list[tuple[GenomicCoordinate, object]], presorted
 
 `insert_bulk` {term}`releases the GIL <GIL>` around the native (C++) build, so other Python threads
 keep running.
-Appending a batch to a non-empty index requires every new key to be greater than every existing
-one. This is **not checked** and no exception is raised: a batch that breaks the rule silently
-corrupts the tree's order, exactly as for `insert_sorted` above. The typed `BedGrove` / `GffGrove` also accept a list of bare `BedEntry` / `GffEntry`
+`insert_bulk` only appends to an index, so no new key may be below the largest key that the index
+already holds; an equal key is accepted. From pygenogrove 0.11.0 the call **checks** this and
+raises `ValueError` (`values must not be below the largest value already in index '...'`), in both
+`presorted` modes. With `presorted=True` it also checks that the list is in ascending order and
+raises `ValueError` (`presorted=True but items are not in ascending order`) if it is not. In both
+cases the grove is not changed. The check makes `presorted=True` only a little faster than the
+default; the large gain is `insert_bulk` in place of many `insert` calls. `insert_sorted` above
+has no such check, to stay fast: a key below the largest key of the index corrupts the order of
+the tree with no error. For data whose order you cannot guarantee, use `insert_bulk` or `insert`.
+The typed `BedGrove` / `GffGrove` also accept a list of bare `BedEntry` / `GffEntry`
 records and derive the coordinates — see {doc}`loading_data`.
 
 ::::

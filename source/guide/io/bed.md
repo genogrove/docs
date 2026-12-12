@@ -100,7 +100,7 @@ except RuntimeError as e:                         # the exception a bad line rai
 The constructor's signature (not runnable code):
 
 ```python
-BedReader(path: str, skip_invalid_lines: bool = False, region: str = "")
+BedReader(path: str | os.PathLike, skip_invalid_lines: bool = False, region: str = "")
 ```
 
 `skip_invalid_lines=True` skips malformed lines instead of raising; `region` restricts reading to
@@ -215,10 +215,21 @@ afterwards. `repr(entry)` shows the record. Assigning an empty or multi-characte
 assigned by copy, so `entry.blocks.sizes.append(1)` does not change the record — build a new list
 and assign it.
 
+`thickness`, `item_rgb` and `blocks` are also returned as copies (pygenogrove 0.11.0 and later).
+A change to a field of the returned object does not change the record: `entry.thickness.start = 9`
+has no effect. To change one of the three, assign a complete new object, or `None` to clear it:
+
+```python
+entry.thickness = pg.ThickInfo(start=120, end=180)   # replaces columns 7 and 8
+entry.item_rgb = None                                # clears column 9
+```
+
 Methods:
 
 - `to_coordinate()` — the grove key as a `GenomicCoordinate` `[start, end - 1]`, with the strand from
-  column 6 (`'.'` when absent); raises `ValueError` (the script stops with an error) if `end <= start` (pygenogrove 0.10.0 and later).
+  column 6 (`'.'` when absent); raises `ValueError` (the script stops with an error) if `end <= start` (pygenogrove 0.10.0 and later),
+  or if the strand is not one of `+`, `-`, `.` and `*` (pygenogrove 0.11.0 and later; before, such a strand became `.`).
+  A record from `BedReader` always has a valid strand; this concerns a record whose `strand` your code set.
   `BedGrove.insert(index, entry)` calls it for you and stores the record as the payload (see
   {doc}`/guide/grove/loading_data`)
 
@@ -289,10 +300,11 @@ one chromosome of the loop.
 
 Sortedness: `insert` finds the right place itself, so the file need not be sorted.
 `insert_bulk(index, entries)` sorts the list you give it, but it only appends to the index. If the
-index already holds keys, every new key must be greater than all existing keys, whatever the value of
-`presorted`. The code does not check this, and a wrong order silently breaks the tree. So use
-`insert_bulk` on an empty index, such as the `chr1` index of a new grove. Pass `presorted=True` only
-when the list is already ordered by start and then end; that path skips the sort. The single-record
+index already holds keys, no new key may be below the largest existing key, whatever the value of
+`presorted`. From pygenogrove 0.11.0 the call checks this and raises `ValueError` with the grove
+unchanged, so the simplest use is `insert_bulk` on an empty index, such as the `chr1` index of a
+new grove. Pass `presorted=True` only when the list is already ordered by start and then end; that
+path skips the sort, and it raises `ValueError` for a list that is not in order. The single-record
 fast path `insert_sorted(index, coord, data)` takes an explicit coordinate and payload, not a bare
 entry. See {doc}`/guide/grove/loading_data` for the typed groves.
 

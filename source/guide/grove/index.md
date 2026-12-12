@@ -204,10 +204,33 @@ g.intersect(pg.GenomicCoordinate("*", 150, 160), "chr1")   # chr1 only
 g.intersect(pg.GenomicCoordinate("*", 150, 160))           # every index
 ```
 
-Indices cannot be created by hand; they appear on first insertion. Already covered:
-the C++ index listing is `get_index_names()` on the on-disk reader `GroveView` in Python (see
-{doc}`/guide/serialization/partial_reading`), and for an in-memory `Grove` you keep the names you
-insert.
+To see which indices exist, call `get_index_names()` (pygenogrove 0.11.0 and later). It returns a
+list of the names in no particular order, so you can run the same query on every chromosome:
+
+```python
+for name in g.get_index_names():                 # ['chr1'] here
+    hits = g.intersect(pg.GenomicCoordinate("*", 150, 160), name)
+    print(name, len(hits))                       # chr1 1
+```
+
+`keys()` lists the keys themselves (pygenogrove 0.11.0 and later):
+
+```python
+g.keys()            # every indexed key of the grove, as a list of Key
+g.keys("chr1")      # only the keys of one index
+g.keys("chrX")      # [] for an index that does not exist
+```
+
+The keys of one index come in key order (by start, then end); the order of the indices is not
+defined. A key that you removed, and a graph-only key from `add_external_key()`, is not in the
+list. `keys()` builds one Python object for each key, so for a very large grove a query is the
+better tool. As with every other `Key`, do not use the listed keys after `compact()` (see
+{doc}`removing`).
+
+Both methods exist on every grove class (`Grove`, `BedGrove`, `GffGrove`, `NumericGrove`,
+`KmerGrove`); the on-disk reader `GroveView` has `get_index_names()` (see
+{doc}`/guide/serialization/partial_reading`). Indices cannot be created by hand; they appear on
+first insertion.
 
 ::::
 

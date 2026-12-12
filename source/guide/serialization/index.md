@@ -113,9 +113,15 @@ The universal `Grove` takes a `GenomicCoordinate` (a strand plus start and end) 
 uses a plain `interval`; the intervals and payloads are the same.
 
 ```python
-serialize(path: str) -> None
-Grove.deserialize(path: str) -> Grove
+serialize(path: str | os.PathLike) -> None
+Grove.deserialize(path: str | os.PathLike) -> Grove
 ```
+
+From pygenogrove 0.11.0 each path argument takes a `pathlib.Path` (any `os.PathLike`) as well as a
+`str`, so `g.serialize(Path("out") / "grove.gg")` works with no `str(...)` around it. This holds
+for the five readers, `FastaIndex`, `FiletypeDetector.detect_filetype`, `serialize`,
+`deserialize` and `to_sif` of the groves, `GroveView.open`, and `Registry.serialize` /
+`Registry.deserialize`.
 
 Load a file with the grove class that wrote it: a `BedGrove` file with `BedGrove.deserialize`, a
 `NumericGrove` file with `NumericGrove.deserialize`, and so on (the classes are introduced in

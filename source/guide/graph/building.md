@@ -75,6 +75,11 @@ g.add_edge(exon1, exon2, {"weight": 0.95})    # exon1 -> exon2, weight 0.95
 Both keys must belong to this grove. `None` raises `TypeError`. Keys from different
 {term}`indices <index>` (chromosomes) can be linked.
 
+`add_edge` checks that each key is a live key of this grove (pygenogrove 0.11.0 and later). It
+raises `ValueError` (`source is not a live key of this grove`) and adds no edge for a key of
+another grove, a key taken from a `GroveView`, or a key that `remove_key` removed. The first check
+on a grove looks at all its keys one time; later checks are fast.
+
 ::::
 
 :::::
@@ -226,7 +231,9 @@ link_with(keys: list[Key], predicate: (Key, Key) -> object | None)
 ```
 
 The bulk insert is explained in {doc}`/guide/grove/inserting`. Both work on any list of keys, including one you assembled by hand or took from a query result. A
-`None` element in `keys` raises `TypeError`. Both methods call back into Python for every pair and
+`None` element in `keys` raises `TypeError`, and a key that is not a live key of this grove raises
+`ValueError` before any edge is added (pygenogrove 0.11.0 and later; the same check as `add_edge`).
+The predicate must not change the grove (no `remove_key`, no `compact`). Both methods call back into Python for every pair and
 {term}`hold the GIL <GIL>`; see {doc}`editing` for the rules that apply to all predicate callbacks.
 
 ::::

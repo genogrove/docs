@@ -250,6 +250,11 @@ A `Key` keeps its grove alive, so a handle cannot outlive its grove. Two rules k
 valid: use a `Key` only with the grove that returned it, and drop every `Key` you hold after
 `remove_key` on it or after `compact()`. Find the keys again with a query when you need them.
 
+Already covered by `add_edge`, `link_if` and `link_with`: from pygenogrove 0.11.0 they make the
+`owns` check of the C++ tab themselves and raise `ValueError` for a key of another grove, a key
+from a `GroveView` or a removed key (see {doc}`/guide/graph/building`). A handle from before
+`compact()` is not always detected, so the second rule above stays.
+
 ::::
 
 :::::

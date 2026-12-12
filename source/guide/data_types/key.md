@@ -135,7 +135,7 @@ Attributes:
 
 Methods:
 
-- `==`, `<`, `>`, `hash()`, `str()`, `repr()` — see below
+- `==`, `<`, `<=`, `>`, `>=`, `hash()`, `str()`, `repr()` — see below
 
 There is no way to change a stored key's **value** from Python, by design.
 
@@ -203,8 +203,9 @@ hash(a) == hash(a.value)   # True — the hash is the coordinate's hash
 Already covered: the C++ `std::hash<genomic_coordinate>{}(k.get_value())` is `hash(k)` in Python.
 
 `==`, `<`, `>` and `hash()` (the integer that `set` and `dict` use to place and find a value) all delegate to
-`value`. `hash(k)` is the same number as `hash(k.value)`. (`<=` / `>=` are not defined on `Key`; they are on the
-coordinate types.)
+`value`. `hash(k)` is the same number as `hash(k.value)`. `<=` and `>=` also compare the values
+(pygenogrove 0.11.0 and later). A `Key` points into its grove, so it has no `copy` or `pickle`
+support; copy or pickle `k.value` when you need the coordinate in another process.
 
 ::::
 
