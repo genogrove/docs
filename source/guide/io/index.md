@@ -71,6 +71,9 @@ for entry in pg.BedReader("data.bed.gz"):      # .gz handled automatically
     print(entry)                                # entry is a BedEntry
 ```
 
+The path can be a `str` or, from pygenogrove 0.11.0, a `pathlib.Path` (any `os.PathLike`):
+`pg.BedReader(Path("data") / "peaks.bed")`.
+
 Readers are **single-pass**: each owns an htslib handle (htslib is the samtools library genogrove
 reads files with) and cannot be restarted or iterated twice — construct a new one to read again.
 They are not {term}`thread-safe`; a call from another thread while `__next__` (the method that `for` calls to get the next record) is running raises

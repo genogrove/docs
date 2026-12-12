@@ -103,7 +103,7 @@ view = pg.GroveView.open("grove.gg")
 ```
 
 ```python
-GroveView.open(path: str, data_offset: int = 0) -> GroveView
+GroveView.open(path: str | os.PathLike, data_offset: int = 0) -> GroveView
 ```
 
 `data_offset` is the byte offset at which the grove stream starts; `0` is right for a file written
@@ -345,10 +345,9 @@ small region: that is the proof of a partial read. A query that covers all keys 
 blocks, and the view keeps each block that it has loaded.
 
 `get_order()` is the tree {term}`order` the grove was built with (the `100` in `Grove(100)`).
-`get_index_names()` reads nothing beyond the directory already loaded at `open()`. Already covered: to list
-the indexes of a file, open it with a view and call `get_index_names()` on the view (the eager
-`Grove` offers no such listing; see
-[pygenogrove#118](https://github.com/genogrove/pygenogrove/issues/118)).
+`get_index_names()` reads nothing beyond the directory already loaded at `open()`. The eager
+`Grove` has the same method from pygenogrove 0.11.0 (see {doc}`/guide/grove/index`); on a view it
+lists the indexes of a file without loading the file.
 
 ::::
 

@@ -219,8 +219,17 @@ read, and the message tells the two cases apart:
 `RuntimeError`. From pygenogrove 0.10.1 the message says whether the file is not a grove stream at
 all, or a grove stream of another format version, with the two texts of the {{ cpp_tab }} tab.
 
-**`GffGrove` files and pygenogrove 0.10.1.** pygenogrove 0.10.1 contains genogrove 0.27.1, so the
-warning about genogrove 0.28.0 above does not apply to it. From 0.10.1 a `GffEntry` keeps every
+**`GffGrove` files and pygenogrove 0.11.0.** pygenogrove 0.11.0 contains genogrove 0.28.0, so the
+warning about genogrove 0.28.0 above applies to it: a `GffGrove` file that
+`GffGrove.serialize(path)` wrote with pygenogrove 0.10.1 or earlier **cannot be read with 0.11.0**.
+The file has no mark that shows its age, so 0.11.0 does not reject it with a clear message:
+`GffGrove.deserialize` fails with a general `RuntimeError`, or it returns records with wrong
+attributes. Build the grove again from the GFF/GTF file with 0.11.0. Do not load an old file with
+0.11.0 and save it. Files of `Grove`, `BedGrove`, `NumericGrove` and `KmerGrove` are not
+affected.
+
+**`GffGrove` files of pygenogrove 0.10.0 and 0.10.1.** These two versions contain genogrove
+0.27.x. From 0.10.1 a `GffEntry` keeps every
 value of a repeated attribute (see {doc}`../io/gff`), and a file that `GffGrove.serialize(path)`
 wrote stores them all. The format stays 0.4, so the two versions open the files of each other with
 no error:
@@ -231,7 +240,8 @@ no error:
   of a repeated name, because 0.10.0 kept only that one. To get every value, build the grove again
   from the GFF/GTF file with 0.10.1.
 
-Read a file with the version that wrote it, or a later one
+In short: read a `GffGrove` file with the version that wrote it. A file from 0.10.0 or 0.10.1 is
+for those two versions only; from 0.11.0, build it again
 (see [Checking your version](../installation.md#checking-your-version)).
 
 ::::

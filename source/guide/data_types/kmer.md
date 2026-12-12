@@ -118,6 +118,8 @@ Methods:
 - `Kmer.is_valid(sequence)` — static check that every character is a base `A`, `C`, `G` or `T` (either case). It does not check the length: a valid sequence of more than 32 bases passes this check and then fails in the constructor
 - `Kmer.max_k` — class attribute, 32
 - `<`, `<=`, `>`, `>=`, `==`, `hash()`, `str()`, `repr()` — ordering as above
+- `copy.copy(km)`, `copy.deepcopy(km)` and `pickle` (pygenogrove 0.11.0 and later) — each gives an
+  independent `Kmer` with the same sequence
 
 ::::
 

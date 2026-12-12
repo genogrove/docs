@@ -74,7 +74,7 @@ except RuntimeError as e:                     # the exception a read failure rai
 The constructor's signature (not runnable code):
 
 ```python
-FastaReader(path: str, skip_empty_sequences: bool = False)
+FastaReader(path: str | os.PathLike, skip_empty_sequences: bool = False)
 ```
 
 FASTA versus FASTQ is detected per record, so mixed files work. There is no lenient mode: a

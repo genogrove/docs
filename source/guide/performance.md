@@ -302,7 +302,9 @@ g.insert_sorted("chr2", pg.GenomicCoordinate('+', 100, 200), "feat")
 
 - `insert_bulk` is **per-index** — call it once per chromosome / contig.
 - Pass `presorted=True` only when `items` is already sorted; otherwise leave it
-  `False` and the call sorts for you.
+  `False` and the call sorts for you. From pygenogrove 0.11.0 the call checks the order and
+  raises `ValueError` for a list that is not ascending, or for a key below the largest key
+  already in the index, so `presorted=True` saves only the sort. `insert_sorted` makes no check.
 - `insert_bulk` releases the GIL around the native build. A single `insert` or
   `insert_sorted` keeps it (see below).
 - Python `insert_bulk` sorts by default, like C++ `insert_data(index, data, gst::bulk)`. Pass

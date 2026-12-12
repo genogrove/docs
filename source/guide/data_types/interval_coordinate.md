@@ -222,6 +222,9 @@ Methods:
 - `GenomicCoordinate.overlaps(a, b)` — static; range overlap **and** strand compatibility
 - `<`, `<=`, `>`, `>=`, `==`, `hash()`, `str()`, `repr()` — ordering as above; `str(gc)` is
   `"+:100-200"`
+- `copy.copy(gc)`, `copy.deepcopy(gc)` and `pickle` (pygenogrove 0.11.0 and later) — each gives an
+  independent value with the same strand, start and end. `pickle` lets you send coordinates to the
+  worker processes of `multiprocessing`. A `Key`, a grove and a file record cannot be pickled
 
 The attributes are read-only so a stored key cannot be changed by accident; the two setters are for
 values you have **not** inserted yet (see {doc}`index`).

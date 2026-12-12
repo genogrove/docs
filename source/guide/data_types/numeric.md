@@ -102,6 +102,8 @@ Methods:
   out of the 32-bit range
 - `Numeric.overlaps(a, b)` — static; `a == b`
 - `<`, `<=`, `>`, `>=`, `==`, `hash()`, `str()`, `repr()` — integer ordering
+- `copy.copy(n)`, `copy.deepcopy(n)` and `pickle` (pygenogrove 0.11.0 and later) — each gives an
+  independent `Numeric` with the same value
 
 ::::
 

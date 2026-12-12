@@ -86,7 +86,7 @@ except RuntimeError as e:                         # the exception a bad line rai
 The constructor's signature (not runnable code):
 
 ```python
-GffReader(path: str, skip_invalid_lines: bool = False, validate_gtf: bool = False,
+GffReader(path: str | os.PathLike, skip_invalid_lines: bool = False, validate_gtf: bool = False,
           region: str = "")
 ```
 
@@ -304,8 +304,13 @@ exon ['basic', 'CCDS'] ['g1']
 ['checked']
 ```
 
-A record that a reader returns has one value or more for each name. Your own code can assign an
-empty list (`{"note": []}`); `serialize` does not store such a name, so it is absent after a load.
+A record that a reader returns has one value or more for each name. From pygenogrove 0.11.0 two
+rules apply when your own code assigns `entry.attributes`:
+
+- A name with an empty list (`{"note": []}`) is not stored: the name is absent from the record
+  immediately after the assignment. (In 0.10.1 the name stayed until `serialize`.)
+- A name or a value must not contain a NUL character (`"\0"`): the assignment raises `ValueError`.
+  `GffReader` treats a line with a NUL character in column 9 as an invalid line.
 
 Code written for pygenogrove 0.10.0 changes like this:
 
@@ -424,9 +429,11 @@ are skipped.
 
 Sortedness: `insert` finds the right place itself, so the file need not be sorted.
 `insert_bulk(index, entries)` sorts the list you give it, but it only appends to the index. If the
-index already holds keys, every new key must be greater than all existing keys, whatever the value of
-`presorted`. The code does not check this, so use `insert_bulk` on an empty index. Pass
-`presorted=True` only when the list is already ordered by start and then end. See
+index already holds keys, no new key may be below the largest existing key, whatever the value of
+`presorted`. From pygenogrove 0.11.0 the call checks this and raises `ValueError` with the grove
+unchanged, so the simplest use is `insert_bulk` on an empty index. Pass
+`presorted=True` only when the list is already ordered by start and then end; a list that is not
+in order raises `ValueError`. See
 {doc}`/guide/grove/loading_data` for the typed groves.
 
 ::::
