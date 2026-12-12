@@ -65,10 +65,13 @@ With parallel edges, `remove_edge` removes the first matching `source → target
 
 Each of these returns the number of edges removed. Removing by endpoint only has to look at the
 edges touching that key, not at the whole graph; `remove_edges_if` has to look at every edge.
-Deleting an edge then also updates the list kept for its *other* endpoint, so each deletion costs
-extra in proportion to how many edges that other key has. Clearing a hub connected to many
-high-degree keys, or removing most edges of a large graph with `remove_edges_if`, therefore takes
-noticeably longer than the candidate scan alone.
+Deleting an edge then updates two lists: the list of the key that you clear and the list of the
+key at the other end of the edge. Each deletion therefore costs extra in proportion to how many
+edges each of the two keys has. Removing all edges of a key with d edges takes time that grows
+with d × d, also when each of its neighbours has few edges: for a key with 1,000 edges that is
+about 1,000,000 steps. Clearing a hub (a key with very many edges), or removing most edges of a
+large graph with `remove_edges_if`, therefore takes noticeably longer than the candidate scan
+alone.
 
 :::::{tab-set}
 
@@ -255,12 +258,12 @@ threshold in `link_with`, see {doc}`building`).
 ## Rules for predicate callbacks
 
 `link_if` / `link_with`, `get_neighbors_if` / `get_in_neighbors_if` and `remove_edges_if` call your
-predicate **while iterating the graph**. Two rules follow:
+predicate **while they go through a list of keys or edges**. Two rules follow:
 
 - **Do not mutate the graph from inside the predicate.** Calling `add_edge`, any `remove_edges_*`,
-  `clear_graph` or `link_*` on the same grove while a predicate runs is undefined behaviour — anything
-  may happen, including a crash or silently wrong results. Keep the predicate a pure inspector and
-  mutate after the call returns.
+  `clear_graph` or `link_*` on the same grove while a predicate runs can be undefined behaviour — a
+  crash or silently wrong results. Which calls are safe depends on the function and can change
+  between versions, so keep the predicate a pure inspector and mutate after the call returns.
 - **Effects are applied as the iteration proceeds.** If the predicate throws an {term}`exception`
   part-way, the edges already added or removed stay added or removed; there is no rollback.
 

@@ -36,8 +36,8 @@ gst::grove<key_type, data_type = void, edge_data_type = void>
   built-in types are provided (see {doc}`../data_types/index`): `interval` ({term}`0-based closed`
   `[start, end]`), `genomic_coordinate` (the same plus a {term}`strand`), `numeric` (a single
   integer) and `kmer` (a DNA {term}`k-mer`). Any type satisfying the `key_type_base` concept (a
-  compile-time checklist of the operations a key type must provide) works — see
-  {doc}`custom_key_types`.
+  compile-time checklist of the operations a key type must provide) works; a type with a start and
+  an end needs three more members — see {doc}`custom_key_types`.
 - `data_type` — the payload attached to each key, e.g. `std::string`, a struct, or a file-reader
   record such as `gio::bed_entry`. Leave it out (`void`) for a grove that stores coordinates only.
 - `edge_data_type` — the {term}`edge metadata` carried by graph edges. Leave it out (`void`) for

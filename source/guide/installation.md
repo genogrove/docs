@@ -208,12 +208,27 @@ request. You do not need it to use the library, and a default build gets no extr
 
 **htslib not found**
 
-If CMake cannot find htslib:
+CMake finds htslib through `pkg-config` only, so `pkg-config` must find the file `htslib.pc`.
+`htslib.pc` is a text file that htslib installs, usually in `<prefix>/lib/pkgconfig`, where
+`<prefix>` is the directory htslib was installed to. If htslib is in a directory that `pkg-config`
+does not search, give the directory that holds `htslib.pc`:
 
 ```bash
-# Specify htslib location manually
-cmake -S . -B build -DHTSLIB_ROOT=/path/to/htslib
+# Check what pkg-config finds: a version number such as 1.21 means htslib is found;
+# "Package htslib was not found in the pkg-config search path" means it is not
+pkg-config --modversion htslib
+
+# Find the htslib prefix (Homebrew; for another install, search for the file)
+brew --prefix htslib
+find / -name htslib.pc 2>/dev/null
+
+# Give the directory of htslib.pc
+export PKG_CONFIG_PATH=/path/to/htslib/lib/pkgconfig
+cmake -S . -B build
 ```
+
+A project that uses `find_package(genogrove)` looks for htslib through `pkg-config` again, so keep
+`PKG_CONFIG_PATH` set when you configure that project too.
 
 **C++20 features not available**
 

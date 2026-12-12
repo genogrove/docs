@@ -321,8 +321,8 @@ file must be closed (here by the closing brace) before it is read back.
 - Wire format (the byte layout in the file): with `Key == Payload`, a `uint64_t` (64-bit) count then
   each payload; otherwise `(key, payload)` pairs in ID order. Each value is written through
   `gdt::serializer<Payload>` (and `gdt::serializer<Key>` when they differ). A custom payload must
-  therefore be {term}`trivially copyable` (a plain record of numbers) or provide its own
-  `serialize` / `deserialize`. The `gene_info` above holds two `std::string` members, so it is not
+  therefore be {term}`trivially copyable` (a plain record of numbers) and default-constructible
+  (`T x;` compiles), or provide its own `serialize` / `deserialize`. The `gene_info` above holds two `std::string` members, so it is not
   trivially copyable and needs its own `serialize` / `deserialize` members or a
   `serialization_traits` specialisation — see {doc}`/guide/serialization/index`.
 - `deserialize` offers a {term}`strong exception guarantee`: it builds into temporaries and commits

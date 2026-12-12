@@ -3,7 +3,10 @@
 The BED, GFF and VCF readers can read **only the records overlapping one locus** instead of
 streaming the whole file. Pass a region string in tabix form (`"chrom:start-end"`) and the reader
 seeks through the file's index — a companion file (`.tbi` / `.csi`) that records where each
-chromosome's blocks sit; iteration, record types and the error contract are otherwise unchanged. A
+chromosome's blocks sit; iteration and record types are unchanged. The errors are the same with two
+differences. The BED and GFF readers do not check the first line at construction, so a malformed
+record always fails during iteration. And `get_current_line()` counts the records read in the
+region, so the number in an error message is a position in the region, not a line of the file. A
 per-locus lookup costs in proportion to the records in the region ({term}`O(n)`, where n is the
 number of those records), not to the size of the file.
 
@@ -56,7 +59,8 @@ bcftools index calls.sorted.bcf
 
 The failure is a `std::runtime_error` {term}`exception` from the constructor.
 
-The region option is implemented on `gio::tabix_reader` (`<genogrove/io/bgzf_utils.hpp>`), a public
+The region option of the BED and GFF readers is implemented on `gio::tabix_reader`
+(`<genogrove/io/bgzf_utils.hpp>`); the VCF reader calls htslib directly. `tabix_reader` is a public
 wrapper over htslib's tabix iterator that opens the index when constructed and closes it when
 destroyed. It is usable on its own to stream the raw, newline-stripped lines overlapping a
 locus from any tabix-indexed file, with the same index requirements and error behaviour; see the

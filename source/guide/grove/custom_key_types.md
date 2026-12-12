@@ -26,6 +26,7 @@ A C++ *concept* is a compile-time checklist of operations a type must provide; t
 #include <genogrove/data_type/key_type_base.hpp>
 #include <genogrove/structure/grove/grove.hpp>
 #include <algorithm>
+#include <iostream>
 #include <string>
 
 namespace gdt = genogrove::data_type;
@@ -56,20 +57,46 @@ struct CustomInterval {
         return "[" + std::to_string(start) + ", " + std::to_string(end) + ") p=" +
                std::to_string(priority);
     }
+
+    // A key with a start and an end needs these three members too (see "Range keys" below)
+    static constexpr bool is_interval = true;
+    size_t get_start() const { return start; }
+    size_t get_end() const { return end; }
 };
 
 int main() {
     // Use it like any built-in key type
     gst::grove<CustomInterval, std::string> my_grove(100);
     my_grove.insert_data("chr1", CustomInterval{100, 200, 1}, "gene1");
+    my_grove.insert_data("chr1", CustomInterval{150, 400, 2}, "gene2");
+
+    auto hits = my_grove.intersect(CustomInterval{180, 190, 0}, "chr1");
+    std::cout << hits.get_keys().size() << " keys overlap\n";   // 2 keys overlap
     return 0;
 }
 ```
+
+To compile the example, see {doc}`/guide/installation`.
 
 `grove` and `node` constrain their first {term}`template` parameter with the concept directly
 (`template <gdt::key_type_base key_type, ...>`), so a type missing one of the six operations fails
 to compile at your `grove<my_type>` line: the compiler reports that the constraints of `grove` are not
 satisfied and names `key_type_base` and the missing requirement (e.g. `T::aggregate(a, b)`).
+
+**Range keys and point keys.** The concept does not tell the grove if a key is a range (it has a start and an end) or a point (one
+value). The grove has one search for each, and it selects the search with a marker in the key type:
+
+- **Range key**: add `static constexpr bool is_interval = true;`, `get_start()` and `get_end()`.
+  `operator<` must sort by start, and `aggregate(a, b)` must return the range that covers both
+  keys. `interval` and `genomic_coordinate` are range keys.
+- **Point key**: leave the marker out. `aggregate(a, b)` must return the larger of the two keys.
+  `numeric` and `kmer` are point keys.
+
+```{warning}
+The compiler does not check the marker. A range key without `is_interval` compiles, and the grove
+then uses the search for point keys: `intersect()` and `flanking()` return wrong results with no
+error. If your key type has a start and an end, add the three members.
+```
 
 Write `aggregate`, the comparison operators and the assignment of your key type so that they do
 **not throw**. The grove calls them in the middle of an insert, and an insert that throws leaves

@@ -223,8 +223,9 @@ so the first call after `compact()` scans again. A check for each of E edges on 
 costs O(N + E), and the check is cheap enough to run for every edge.
 
 **Memory.** A grove on which `owns()` was never called holds an empty set. After the first call
-the set holds one entry for each live key until the grove is destroyed. Keep
-this in mind for a very large grove.
+the set holds one entry for each live key. `compact()` empties it, and the next `owns()` call
+builds it again. The set moves with the grove: after `std::move`, the destination grove has it.
+Keep this in mind for a very large grove.
 
 **Rules:**
 
