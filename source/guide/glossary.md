@@ -149,7 +149,8 @@ seed
 registry
   A table, shared by the whole program, that turns a repeated value (a sample name, a gene symbol)
   into a small integer ID, so keys can store the ID instead of the string. Called *interning*.
-  C++ has one registry per combination of key and payload type; Python has a single `Registry`
+  C++ has one registry per combination of key, tag and payload type (the tag is a label type that
+  keeps two registries of the same key type apart); Python has a single `Registry`
   with string keys and JSON payloads. See {doc}`data_types/registry`.
 
 interning
@@ -216,10 +217,16 @@ tabix
 ```{glossary}
 B+ tree
   The sorted, balanced tree a grove is built on. Values sit in the bottom row of **leaf** nodes,
-  linked left to right; the **internal** nodes above only route a search. Finding the first
-  candidate for a region walks one path from the root to a leaf, so that step grows with the
-  logarithm of the number of keys, not with the number itself; the query then reads along the
-  leaves for as long as they still overlap, so a wide query costs in proportion to its hits.
+  linked left to right; the **internal** nodes above only route a search. A path from the root to
+  a leaf grows with the logarithm of the number of keys, not with the number itself (see
+  {term}`O(log n)`). Each internal node records, for each child node below it, the range that the
+  keys under that child cover. An overlap query on range keys (`interval`, `genomic_coordinate`)
+  goes down into each child whose range overlaps the query and skips all others, so it can follow
+  more than one path and does not use the links between the leaves (genogrove 0.28.0 and later).
+  A query on point keys (`numeric`, `kmer`) walks one path to the first candidate and then reads
+  along the leaves for as long as the keys still match. The cost of a query grows with the number
+  of nodes that it visits. That number is usually near the number of hits, but a child whose
+  range overlaps the query can hold no hit.
 
 node
 leaf

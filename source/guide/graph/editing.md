@@ -179,6 +179,26 @@ if (second != ov.edge_end()) {
 The iterator stays valid until that specific edge is erased; removing other edges does not
 invalidate it.
 
+You can change the `metadata` of the edge through the iterator. **Do not assign to `source` or
+`target`**: the overlay also keeps each edge in the edge lists of its two keys, and an assignment
+does not update those lists. To change an endpoint, remove the edge and add it again.
+
+Because the iterator can change the edge, `find_edge` and `edge_end` are not available on a
+read-only ({term}`const`) grove, for example inside a function that receives the grove as
+`const grove&`; the call does not compile there. On a read-only grove, read the edges with
+`get_edge_list(source)`, keep those that go to the target, and select one by its position:
+
+```cpp
+const auto& cg = g;                                // a read-only reference to the grove above
+int seen = 0;
+for (const auto& e : cg.get_edge_list(exon1)) {    // all outgoing edges of exon1
+    if (e.target != exon2) continue;               // keep only the edges to exon2
+    if (seen++ == 1) {
+        std::cout << e.metadata << "\n";           // the second one: tx2
+    }
+}
+```
+
 Take the overlay by reference, as `auto& ov` above. A `graph_overlay` **cannot be copied**
 (genogrove 0.27.1 and later; `auto ov = g.graph();` does not compile), because a copy would share
 its edge state with the original. It can be moved, and a move keeps all edges.
@@ -189,7 +209,8 @@ its edge state with the original. It can be moved, and a move keeps all edges.
 :sync: py
 
 Already covered by `get_edge_list`: to pick one of several parallel edges, read them all with
-`get_edge_list(source)` and select by position or payload:
+`get_edge_list(source)` and select by position or payload. The list holds **all** outgoing edges
+of the source; when the source also has edges to other keys, keep the edges to your target first:
 
 ```python
 g = pg.Grove(100)

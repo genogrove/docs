@@ -123,6 +123,27 @@ These two concepts decide how `serializer<T>` writes and reads a type. A type wi
    :undoc-members:
 ```
 
+### serialization_traits for std::string
+
+`serialization_traits` has a separate version for `std::string` (a specialization). It writes the
+length of the string as a 4-byte number (little-endian: the lowest byte first) and then the bytes
+of the string. This is the format of each `std::string` payload and of each key of a
+`registry<std::string>`.
+
+- The length field has 32 bits. `serialize` does not check the length. A string of 4 GiB
+  (4 × 1024³ bytes) or more is **cut**: only its length modulo 2^32 bytes are written, with no
+  error, and `deserialize` returns the cut string. The remaining data is lost.
+- `deserialize` throws `std::runtime_error` on a stream error. The constant
+  `serialization_traits<std::string>::min_probe_length` is 64 KiB (65536). For a stored length of
+  that size or more on a {term}`seekable` stream, `deserialize` first checks that the stream
+  holds that many bytes, and throws `std::runtime_error` if it does not.
+
+```{eval-rst}
+.. doxygenstruct:: genogrove::data_type::serialization_traits< std::string >
+   :members:
+   :undoc-members:
+```
+
 ### serializer
 
 ```{eval-rst}

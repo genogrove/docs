@@ -29,8 +29,10 @@ The stream is laid out as:
 
 1. A plain (uncompressed) header: {term}`magic`, a 3-byte type tag (see [below](#type-check-on-read)), tree {term}`order`, the index directory (one name +
    root block id per chromosome) and the block/key counts
-2. One zlib-compressed block per B+ tree node, in depth-first order per index. A leaf block holds
-   all its keys and payloads first, then the id of the next leaf. After that it holds the edge lists
+2. One zlib-compressed block per B+ tree node, in depth-first order per index. Each node block
+   starts with one 4-byte number that holds two things: the number of keys (the low 31 bits) and a
+   yes/no mark for "this node is a leaf" (the highest bit). A leaf block then holds
+   all its keys and payloads, then the id of the next leaf. After that it holds the edge lists
    of every key, key by key: the **outgoing** list and then the **incoming** list (other endpoint as
    `(block_id, slot)`, plus metadata when `edge_data_type != void`). An internal node block holds
    its keys, the number of children and the block id of each child, and no edge lists
@@ -56,8 +58,10 @@ The stream is laid out as:
 
 1. A plain (uncompressed) header: {term}`magic`, a 3-byte type tag (see [below](#type-check-on-read)), tree {term}`order`, the index directory (one name +
    root block id per chromosome) and the block/key counts
-2. One zlib-compressed block per B+ tree node, in depth-first order per index. A leaf block holds
-   all its keys and payloads first, then the id of the next leaf. After that it holds the edge lists
+2. One zlib-compressed block per B+ tree node, in depth-first order per index. Each node block
+   starts with one 4-byte number that holds two things: the number of keys (the low 31 bits) and a
+   yes/no mark for "this node is a leaf" (the highest bit). A leaf block then holds
+   all its keys and payloads, then the id of the next leaf. After that it holds the edge lists
    of every key, key by key: the **outgoing** list and then the **incoming** list (other endpoint as
    `(block_id, slot)`, plus metadata on the edge-carrying `Grove` / `NumericGrove` / `KmerGrove`).
    An internal node block holds its keys, the number of children and the block id of each child,
@@ -97,15 +101,33 @@ the types to the grove that wrote the file, as before.
 
 Both C++ readers check the structure of a file and throw `std::runtime_error` when it is damaged or
 was forged (genogrove 0.27.1 and later; in Python a `RuntimeError`, from pygenogrove 0.10.1). A
-valid file never meets these limits:
+file that `serialize` wrote meets these rules, with one exception that the list marks:
 
 - A tree may have at most **128 levels below its root** (`tree is too deep`). A real tree is about
   log2(keys) levels deep.
 - An internal node block must hold at least one key (`internal node has no keys`).
-- The `next` link of a leaf must point to the leaf to its right, each block must have exactly one
-  parent, and the trees must be stored one after the other from the first block (a view checks the
-  last rule from genogrove 0.28.0).
+- The `next` link of a leaf must point to the leaf to its right, and each block must have exactly
+  one parent.
 - A block length and the counts in the header must fit in the file.
+- The header must agree with itself: an order of 3 or more (`order must be >= 3`), no index name
+  two times (`duplicate index name`) and no two indexes with the same root block
+  (`two indices share a root block`).
+- An external-key block holds at most 512 keys (`external block key count exceeds limit`).
+- Each edge must point to a key that exists (`invalid edge target`, or
+  `invalid external edge target` for an {term}`external key`). `grove::deserialize` checks each
+  edge while it loads. A {term}`view` checks an edge only when a graph query follows it, so an
+  overlap query that succeeds does not show that the edges of its hits are good.
+- A block must inflate to at most **1 GiB** (`inflate failed: decompressed block exceeds size
+  limit`). **This is the exception:** `serialize` does not check the size of a block, so it can
+  write a block that no reader loads. A block holds the keys, payloads and edge lists of one node
+  (or of 512 external keys), so only very large payloads or very long edge lists reach this limit
+  (1 GiB is 1024 × 1024 × 1024 bytes). If a file of yours fails with this message, build the grove
+  with a smaller {term}`order`, so that each node holds fewer keys, or store smaller payloads.
+
+A {term}`view` makes one more check, which `grove::deserialize` does not make: the trees must be
+stored one after the other from the first block (`no tree starts at the first block`, `a tree
+does not end where the next one starts`; genogrove 0.28.0 and later). `serialize` always writes
+them in this way.
 
 A key with bad values is a different error: the key type rejects it while it is decoded, for
 example `std::invalid_argument` from an `interval` whose start is after its end. Catch
@@ -120,8 +142,8 @@ A {term}`view` on `interval` or `genomic_coordinate` keys can miss two faults th
 link inside a block. The cause is that a view makes the exact check of a `next` link only when a
 query reads that link. A full `intersect` on `numeric` or `kmer` keys reads it. A query on
 `interval` or `genomic_coordinate` keys does not (genogrove 0.28.0 and later; in Python from
-pygenogrove 0.11.0), and `overlaps_any` and `flanking` can finish before they reach it on any key
-type. For a link that it does not read, a view checks only that the link points to a later block.
+pygenogrove 0.11.0). On any key type, `overlaps_any` can finish before it reaches the link, and
+`flanking` never reads a `next` link. For a link that it does not read, a view checks only that the link points to a later block.
 
 `grove::deserialize` reads every block and rejects a child id that is not valid, a block with two
 parents, a tree that is too deep, and a `next` link that does not point to the leaf to the right.
@@ -269,8 +291,10 @@ Methods:
 
 - `static gg_header current(gg_payload_type payload_type)` — a header stamped with the current
   library version and the given payload type; use it on the writer side
-- `void write(std::ostream& os) const` — write the 12 bytes
+- `void write(std::ostream& os) const` — write the 12 bytes; throws `std::runtime_error` if the
+  stream reports an error
 - `static gg_header read(std::istream& is)` — read and validate; throws `std::runtime_error` on a
+  header shorter than 12 bytes, a
   bad magic value, an unsupported `(format_major, format_minor)` pair, a retired `payload_type`
   (an index of an older layout), or an unknown `payload_type`.
   Library-version differences (`lib_*`) are **informational only** and never cause rejection
@@ -345,7 +369,10 @@ files: `serialize()` never wrote a header, so no pygenogrove file is invalidated
 A grove can be exported as **{term}`SIF`** (Simple Interaction Format) text for visualisation in
 tools such as Cytoscape (a network-visualisation program). The output is tab-separated and uses
 three interaction types: `nodelink` (internal node → child), `leaflink` (leaf → next leaf) and
-`keylink` (key → {term}`graph overlay` neighbour). An empty grove produces no output.
+`keylink` (key → {term}`graph overlay` neighbour). An empty grove produces no output. A grove
+whose trees have one leaf each and that has no edges also produces no output, because it has none
+of the three links. The export writes the edges of the indexed keys only: an edge whose **source**
+is an {term}`external key` is not written.
 
 :::{warning}
 The chromosomes may come out in a different order each time the program runs: index iteration
@@ -382,6 +409,10 @@ std::ofstream out("grove.sif");
 my_grove.grove_to_sif(out);   // writes every indexed tree
 ```
 
+The grove of the saving example has two keys in one leaf and no edges, so this `grove.sif` is
+**empty**; that is not an error. After `my_grove.add_edge(a, b)` between its two keys, the file
+holds one line: `[100,200]`, `keylink` and `[300,400]`, separated by tabs.
+
 ::::
 
 ::::{tab-item} {{ py_tab }}
@@ -394,6 +425,10 @@ my_grove.grove_to_sif(out);   // writes every indexed tree
 ```python
 g.to_sif("grove.sif")
 ```
+
+The grove of the saving example has two keys in one leaf and no edges, so this `grove.sif` is
+**empty**; that is not an error. After `g.add_edge(a, b)` between its two keys, the file holds one
+line: the two keys with `keylink` between them, separated by tabs.
 
 ::::
 

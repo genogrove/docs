@@ -83,9 +83,9 @@ void persist(const gst::grove<gdt::interval, std::string>& g, std::ostream& os) 
 **Reading a Python `.gg` from C++.** A file written by {term}`pygenogrove`'s universal `Grove`
 stores each payload and each edge's metadata as JSON text. To read it, use
 `grove<genomic_coordinate, std::string, std::string>`: the key type, then the payload type (JSON
-text), then the edge type (JSON text). If the file has **no edges at all**, you can use the shorter
-`grove<genomic_coordinate, std::string>`. With edges, you must use the three-type form, because
-every edge writes metadata (JSON `null` for an unlabelled one) and the short form cannot skip it. The
+text), then the edge type (JSON text). Use the three-type form also for a file that has **no edges
+at all**: the stream records that the Python `Grove` has an edge type, and the shorter
+`grove<genomic_coordinate, std::string>` fails the type check with a `std::runtime_error`. The
 typed `BedGrove` / `GffGrove` files are read with `grove<genomic_coordinate, bed_entry>` /
 `grove<genomic_coordinate, gff_entry>`.
 
@@ -239,6 +239,50 @@ int main() {
 This works because `grove::deserialize` reads exactly its own bytes and leaves whatever follows in
 the stream untouched — see [Streams and errors](#streams-and-errors).
 
+**Reading a Python `Registry` file from C++.** The file that `Registry.serialize` writes in the
+Python tab (`names.reg`) is not in the format of the example above. `registry<std::string>` stores
+only names. The Python `Registry` stores a name **and** a payload for each entry, and each payload
+is JSON text. To read such a file, the C++ registry needs a payload type of its own; it is the
+third type in `registry<Key, Tag, Payload>` (the second, the tag, stays `void`). Do not use
+`std::string` as that payload type: `registry<std::string, void, std::string>` is the same
+registry as `registry<std::string>`, so it reads the file wrongly, and frequently without an
+error. A small type that holds the JSON text is sufficient:
+
+```cpp
+#include <genogrove/data_type/registry.hpp>
+#include <genogrove/data_type/serialization_traits.hpp>
+#include <fstream>
+#include <iostream>
+#include <string>
+
+namespace gdt = genogrove::data_type;
+
+// One JSON payload of a Python Registry, kept as text. The two functions read and write it
+// in the same way as a plain string.
+struct json_text {
+    std::string json;
+    void serialize(std::ostream& os) const {
+        gdt::serialization_traits<std::string>::serialize(os, json);
+    }
+    static json_text deserialize(std::istream& is) {
+        return {gdt::serialization_traits<std::string>::deserialize(is)};
+    }
+};
+
+int main() {
+    std::ifstream in("names.reg", std::ios::binary);     // written by the Python example
+    auto& reg = gdt::registry<std::string, void, json_text>::deserialize(in);
+
+    // find returns a std::optional: it holds the ID, or it is empty for an unknown name
+    if (auto id = reg.find("SampleA_liver")) {
+        std::cout << reg.get(*id).json << "\n";          // the JSON text of that entry
+    }
+    return 0;
+}
+```
+
+The program gets each payload as JSON text and must parse that text itself.
+
 ::::
 
 ::::{tab-item} {{ py_tab }}
@@ -276,13 +320,13 @@ C++ stores the value itself; the Python example stores a dict that labels the va
 `Registry.deserialize` loads into the {term}`singleton` (the one registry the whole program
 shares), **replacing** its contents; see {doc}`/guide/data_types/registry` for its guarantees.
 
-**One registry, not many.** C++ can have many registries, one for each combination of key type and
-payload type, and each has its own file. pygenogrove has exactly one: `Registry`, with string keys
+**One registry, not many.** C++ can have many registries, one for each combination of key type,
+tag and payload type, and each has its own file. pygenogrove has exactly one: `Registry`, with string keys
 and JSON payloads. There is one registry file per Python process, whatever it is used for. A
 `Registry` file is **not** the same as the registry file of the C++ tab, because the C++ registry in
-that tab has no payload column. A C++ program reads a Python `Registry` file with
-`registry<std::string, void, std::string>` (string keys, string payloads) and parses the JSON text
-itself.
+that tab has no payload column. A Python `Registry` file holds `(key, payload)` pairs, and each
+payload is JSON text. A C++ program can read it; the C++ tab shows the program
+("Reading a Python `Registry` file from C++").
 
 ::::
 
