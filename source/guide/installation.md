@@ -223,8 +223,12 @@ brew --prefix htslib
 find / -name htslib.pc 2>/dev/null
 
 # Give the directory of htslib.pc
-PKG_CONFIG_PATH=/path/to/htslib/lib/pkgconfig cmake -S . -B build
+export PKG_CONFIG_PATH=/path/to/htslib/lib/pkgconfig
+cmake -S . -B build
 ```
+
+A project that uses `find_package(genogrove)` looks for htslib through `pkg-config` again, so keep
+`PKG_CONFIG_PATH` set when you configure that project too.
 
 **C++20 features not available**
 
