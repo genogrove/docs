@@ -20,12 +20,18 @@ All notable changes to the genogrove documentation project will be documented in
 
 ### Added
 - C++ reference: entries for `serialization_traits<std::string>` (format and the 4 GiB cut), the constants `sorted` and `bulk`, and the concept `flanking_predicate`; `get_order()`, `get_query()` and the `key` constructors in the C++ guide tabs ([#339](https://github.com/genogrove/docs/pull/339), part of [#336](https://github.com/genogrove/docs/issues/336))
-
-### Changed
-- The Python docs build and the version examples use pygenogrove 0.11.0, which bundles genogrove 0.28.0 (`requirements.txt`, `conf.py`, `installation.md`) ([`0810181`](https://github.com/genogrove/docs/commit/0810181))
+- Grove guide (Python): `get_index_names()` and `keys(index=None)` on the eager groves, with examples ([#340](https://github.com/genogrove/docs/pull/340), closes [#293](https://github.com/genogrove/docs/issues/293), closes [#309](https://github.com/genogrove/docs/issues/309))
+- Data type pages (Python): `copy.copy`, `copy.deepcopy` and `pickle` for `GenomicCoordinate`, `Numeric` and `Kmer`; `<=` and `>=` on `Key`; a `pathlib.Path` for each path argument ([#340](https://github.com/genogrove/docs/pull/340), closes [#310](https://github.com/genogrove/docs/issues/310))
 - I/O guide: the field rules of the BED reader (score, strand, thickness, color, column groups) with their messages, the values of the BAM `mate` field, and the detector error for a file that cannot be opened ([#321](https://github.com/genogrove/docs/pull/321), closes [#315](https://github.com/genogrove/docs/issues/315))
 - CLI page: `-h, --help`, the positional forms of `isec` and `match`, the reserved output name `stdout`, the `protein_id` copy and the attribute-name error of a GFF/GTF index ([#321](https://github.com/genogrove/docs/pull/321), closes [#318](https://github.com/genogrove/docs/issues/318))
 - C++ reference: entries for `key_type_base`, `registry_value`, `has_serialize`, `has_deserialize`, `file_reader_base`, `cigar_string`, `sam_tag_value`, `sam_tags` and `vcf_info` ([#321](https://github.com/genogrove/docs/pull/321), closes [#320](https://github.com/genogrove/docs/issues/320))
+
+### Changed
+- The Python docs build and the version examples use pygenogrove 0.11.0, which bundles genogrove 0.28.0 (`requirements.txt`, `conf.py`, `installation.md`) ([`0810181`](https://github.com/genogrove/docs/commit/0810181))
+- Bulk insert (Python): `insert_bulk` raises `ValueError` for a list that is not in order and for a key below the largest key of the index, with the grove unchanged; `insert_sorted` makes no check ([#340](https://github.com/genogrove/docs/pull/340), closes [#295](https://github.com/genogrove/docs/issues/295))
+- BED guide (Python): `thickness`, `item_rgb` and `blocks` of a `BedEntry` are returned as copies, and `to_coordinate()` raises `ValueError` for an unknown strand ([#340](https://github.com/genogrove/docs/pull/340), closes [#296](https://github.com/genogrove/docs/issues/296))
+- Graph guide (Python): `add_edge`, `link_if` and `link_with` raise `ValueError` for a key that is not a live key of the grove ([#340](https://github.com/genogrove/docs/pull/340), closes [#301](https://github.com/genogrove/docs/issues/301))
+- Serialization format page and GFF guide (Python): a `GffGrove` file from pygenogrove 0.10.1 or earlier cannot be read with 0.11.0; `GffEntry.attributes` does not store an empty list and rejects a NUL character ([#340](https://github.com/genogrove/docs/pull/340), closes [#308](https://github.com/genogrove/docs/issues/308))
 
 ## 2026-12-10
 
