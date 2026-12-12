@@ -20,6 +20,9 @@ All notable changes to the genogrove documentation project will be documented in
 
 ### Added
 - C++ reference: entries for `serialization_traits<std::string>` (format and the 4 GiB cut), the constants `sorted` and `bulk`, and the concept `flanking_predicate`; `get_order()`, `get_query()` and the `key` constructors in the C++ guide tabs ([#339](https://github.com/genogrove/docs/pull/339), part of [#336](https://github.com/genogrove/docs/issues/336))
+
+### Changed
+- The Python docs build and the version examples use pygenogrove 0.11.0, which bundles genogrove 0.28.0 (`requirements.txt`, `conf.py`, `installation.md`) ([`0810181`](https://github.com/genogrove/docs/commit/0810181))
 - I/O guide: the field rules of the BED reader (score, strand, thickness, color, column groups) with their messages, the values of the BAM `mate` field, and the detector error for a file that cannot be opened ([#321](https://github.com/genogrove/docs/pull/321), closes [#315](https://github.com/genogrove/docs/issues/315))
 - CLI page: `-h, --help`, the positional forms of `isec` and `match`, the reserved output name `stdout`, the `protein_id` copy and the attribute-name error of a GFF/GTF index ([#321](https://github.com/genogrove/docs/pull/321), closes [#318](https://github.com/genogrove/docs/issues/318))
 - C++ reference: entries for `key_type_base`, `registry_value`, `has_serialize`, `has_deserialize`, `file_reader_base`, `cigar_string`, `sam_tag_value`, `sam_tags` and `vcf_info` ([#321](https://github.com/genogrove/docs/pull/321), closes [#320](https://github.com/genogrove/docs/issues/320))
